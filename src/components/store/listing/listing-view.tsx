@@ -131,7 +131,10 @@ export function ListingView({
             <ol className="flex flex-wrap items-center gap-1.5">
               {breadcrumbs.map((crumb) => (
                 <li key={crumb.href} className="flex items-center gap-1.5">
-                  <Link href={crumb.href} className="hover:text-store-ink hover:underline">
+                  <Link
+                    href={crumb.href}
+                    className="inline-flex min-h-6 items-center hover:text-store-ink hover:underline"
+                  >
                     {crumb.label}
                   </Link>
                   <span aria-hidden="true">/</span>
@@ -216,7 +219,7 @@ export function ListingView({
                   <Link
                     href={clearHref}
                     scroll={false}
-                    className="px-1 text-xs text-store-ink underline underline-offset-4"
+                    className="inline-flex min-h-8 items-center px-1 text-xs text-store-ink underline underline-offset-4"
                   >
                     Clear all
                   </Link>

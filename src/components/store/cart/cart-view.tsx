@@ -31,7 +31,9 @@ function QuantityStepper({ line, onChange }: { line: CartQuoteLineDto; onChange:
       >
         <Minus className="size-3.5" aria-hidden="true" />
       </button>
-      <span className="w-7 text-center text-sm tabular-nums">{line.quantity}</span>
+      <span className="w-7 text-center text-sm tabular-nums" aria-live="polite">
+        {line.quantity}
+      </span>
       <button
         type="button"
         onClick={() => onChange(line.quantity + 1)}
@@ -92,7 +94,7 @@ export function CartView({ freeFrom }: { freeFrom: number | null }) {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       {line.slug ? (
-                        <Link href={`/sarees/${line.slug}`} className="line-clamp-2 font-medium hover:underline">
+                        <Link href={`/sarees/${line.slug}`} className="font-medium hover:underline">
                           {line.productName}
                         </Link>
                       ) : (

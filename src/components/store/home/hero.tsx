@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
@@ -14,26 +14,45 @@ const SLIDE_SECONDS = 7;
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
-function prefersReducedMotion(): boolean {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+function subscribeToMotion(onChange: () => void) {
+  const query = window.matchMedia(REDUCED_MOTION);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
 }
+/** Whether the visitor asked their device for less motion (false while the page is drawn on the server). */
+function useReducedMotion(): boolean {
+  return React.useSyncExternalStore(
+    subscribeToMotion,
+    () => window.matchMedia(REDUCED_MOTION).matches,
+    () => false,
+  );
+}
+
+const control =
+  "flex size-11 items-center justify-center border border-store-hairline text-store-ink transition-colors hover:border-store-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-store-maroon";
 
 /**
  * The home page's opening: the owner's banners as an editorial spread (the words on the left, the
- * picture on the right; on phones the picture first). It moves on slowly by itself (never when motion is
- * reduced; it waits while a pointer or the keyboard is on it), with a counter, a thin progress line and
- * two arrows.
+ * picture on the right; on phones the picture first). It moves on slowly by itself, never when motion is
+ * reduced; it waits while a pointer or the keyboard is on it, and a pause button stops it for good (WCAG
+ * 2.2.2). A counter, a thin progress line and two arrows.
  */
 export function Hero({ banners }: { banners: PublicHomeBannerDto[] }) {
   const [index, setIndex] = React.useState(0);
   const [holding, setHolding] = React.useState(false);
+  const [paused, setPaused] = React.useState(false);
+  const reduced = useReducedMotion();
   const count = banners.length;
+  /** Whether it moves on by itself: never with reduced motion, never once paused. */
+  const playing = count > 1 && !paused && !reduced;
+  const moving = playing && !holding;
 
   React.useEffect(() => {
-    if (count < 2 || holding || prefersReducedMotion()) return;
+    if (!moving) return;
     const timer = window.setTimeout(() => setIndex((value) => (value + 1) % count), SLIDE_SECONDS * 1000);
     return () => window.clearTimeout(timer);
-  }, [count, holding, index]);
+  }, [count, moving, index]);
 
   if (count === 0) return null;
   const go = (step: number) => setIndex((value) => (value + step + count) % count);
@@ -49,8 +68,12 @@ export function Hero({ banners }: { banners: PublicHomeBannerDto[] }) {
       onBlur={() => setHolding(false)}
     >
       <div className="grid lg:min-h-[min(80svh,46rem)] lg:grid-cols-12">
-        {/* The picture: first on phones, the right seven columns on wide screens, to the window's edge. */}
-        <div className="relative aspect-[4/5] overflow-hidden bg-store-paper-deep sm:aspect-[16/10] lg:order-2 lg:col-span-7 lg:aspect-auto">
+        {/*
+          The picture: first on phones (4:5, a 16:10 band on tablets, never taller than three quarters of the
+          screen, and under half of a short one, so a phone on its side still shows the title), the right
+          seven columns on wide screens.
+        */}
+        <div className="relative h-[min(125vw,75svh)] overflow-hidden bg-store-paper-deep sm:h-[min(62.5vw,75svh)] max-lg:[@media(max-height:500px)]:h-[45svh] lg:order-2 lg:col-span-7 lg:h-auto">
           {banners.map((banner, slide) => (
             <div
               key={`${banner.imageUrl}-${slide}`}
@@ -72,7 +95,7 @@ export function Hero({ banners }: { banners: PublicHomeBannerDto[] }) {
         </div>
 
         {/* The words. */}
-        <div className="flex flex-col justify-between gap-10 px-5 pt-9 pb-8 sm:px-8 lg:order-1 lg:col-span-5 lg:py-14 lg:pr-14 lg:pl-14 xl:pl-[max(3.5rem,calc((100vw-90rem)/2+3.5rem))]">
+        <div className="flex flex-col justify-between gap-10 px-5 pt-9 pb-8 sm:px-8 max-lg:[@media(max-height:500px)]:pt-6 lg:order-1 lg:col-span-5 lg:py-14 lg:pr-14 lg:pl-14 xl:pl-[max(3.5rem,calc((100vw-90rem)/2+3.5rem))]">
           {/*
             Every slide's words share one place (a single grid cell), the hidden ones still taking their
             room: the hero keeps the height of the tallest slide and never jumps when the slide changes.
@@ -117,31 +140,33 @@ export function Hero({ banners }: { banners: PublicHomeBannerDto[] }) {
             <div className="flex items-center gap-5">
               <div className="relative h-px flex-1 overflow-hidden bg-store-hairline" aria-hidden="true">
                 <span
-                  key={`${index}-${holding}`}
+                  key={`${index}-${moving}`}
                   className={cn(
                     "absolute inset-y-0 left-0 w-full origin-left bg-store-maroon",
-                    holding
-                      ? "scale-x-0"
-                      : "motion-safe:animate-[store-progress_linear_forwards] motion-reduce:scale-x-0",
+                    moving ? "animate-[store-progress_linear_forwards]" : "scale-x-0",
                   )}
                   style={{ animationDuration: `${SLIDE_SECONDS}s` }}
                 />
               </div>
               <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => go(-1)}
-                  className="flex size-10 items-center justify-center border border-store-hairline text-store-ink transition-colors hover:border-store-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-store-maroon"
-                  aria-label="Previous"
-                >
+                {reduced ? null : (
+                  <button
+                    type="button"
+                    onClick={() => setPaused((value) => !value)}
+                    className={control}
+                    aria-label={paused ? "Play the slideshow" : "Pause the slideshow"}
+                  >
+                    {paused ? (
+                      <Play className="size-4" aria-hidden="true" />
+                    ) : (
+                      <Pause className="size-4" aria-hidden="true" />
+                    )}
+                  </button>
+                )}
+                <button type="button" onClick={() => go(-1)} className={control} aria-label="Previous slide">
                   <ArrowLeft className="size-4" aria-hidden="true" />
                 </button>
-                <button
-                  type="button"
-                  onClick={() => go(1)}
-                  className="flex size-10 items-center justify-center border border-store-hairline text-store-ink transition-colors hover:border-store-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-store-maroon"
-                  aria-label="Next"
-                >
+                <button type="button" onClick={() => go(1)} className={control} aria-label="Next slide">
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </button>
               </div>

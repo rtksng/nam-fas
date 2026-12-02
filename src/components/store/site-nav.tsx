@@ -29,18 +29,25 @@ export interface NavData {
 
 type Panel = "sarees" | "occasions";
 
+/**
+ * The menu's items fill the header's height (a wide target for the pointer), so the keyboard outline is drawn
+ * round the words instead of round that tall box.
+ */
+const navLabel =
+  "flex items-center gap-1 outline-offset-[6px] outline-store-maroon group-focus-visible/navitem:outline-2";
+
 function LinkList({ title, links, onNavigate }: { title: string; links: NavLink[]; onNavigate: () => void }) {
   if (links.length === 0) return null;
   return (
     <div className="flex flex-col gap-4">
       <p className={eyebrow}>{title}</p>
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col gap-1.5">
         {links.map((link) => (
           <li key={link.href}>
             <Link
               href={link.href}
               onClick={onNavigate}
-              className="group/link flex items-baseline gap-2 text-sm text-store-ink-soft transition-colors hover:text-store-ink"
+              className="group/link flex items-baseline gap-2 py-0.5 text-sm text-store-ink-soft transition-colors hover:text-store-ink"
             >
               <span className="underline-offset-4 group-hover/link:underline">{link.label}</span>
               {link.count !== undefined ? (
@@ -67,7 +74,7 @@ function ColourList({ links, onNavigate }: { links: NavLink[]; onNavigate: () =>
               <Link
                 href={link.href}
                 onClick={onNavigate}
-                className="flex items-center gap-2 text-sm text-store-ink-soft hover:text-store-ink hover:underline hover:underline-offset-4"
+                className="flex min-h-6 items-center gap-2 text-sm text-store-ink-soft hover:text-store-ink hover:underline hover:underline-offset-4"
               >
                 <span
                   className={cn(
@@ -151,17 +158,99 @@ export function SiteNav({ data }: { data: NavData }) {
         setOpen(panel);
       }}
       className={cn(
-        "flex h-full items-center gap-1 text-[0.85rem] font-medium tracking-[0.02em] transition-colors",
+        "group/navitem store-focus-parent flex h-full items-center text-[0.85rem] font-medium tracking-[0.02em] transition-colors",
         open === panel ? "text-store-ink" : "text-store-ink-soft hover:text-store-ink",
       )}
     >
-      {label}
-      <ChevronDown className={cn("size-3.5 transition-transform", open === panel && "rotate-180")} aria-hidden="true" />
+      <span className={navLabel}>
+        {label}
+        <ChevronDown
+          className={cn("size-3.5 transition-transform", open === panel && "rotate-180")}
+          aria-hidden="true"
+        />
+      </span>
     </button>
   );
 
+  // Each panel follows its button in the page, so the keyboard goes from the button straight into it.
+  const sareesPanel = (
+    <div
+      id="nav-sarees"
+      hidden={open !== "sarees"}
+      className="absolute inset-x-0 top-full border-y border-store-hairline bg-store-surface"
+      onClick={(event) => (event.target as HTMLElement).closest("a") && close()}
+    >
+      <div className="mx-auto grid max-w-[90rem] grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.3fr)] gap-10 px-14 py-11">
+        <LinkList title="Collections" links={data.collections} onNavigate={close} />
+        <LinkList title="Style" links={data.weaves} onNavigate={close} />
+        <div className="flex flex-col gap-10">
+          <LinkList title="Fabric" links={data.fabrics} onNavigate={close} />
+          <LinkList title="Price" links={data.prices} onNavigate={close} />
+        </div>
+        <ColourList links={data.colours} onNavigate={close} />
+        {data.feature ? (
+          <Link href={data.feature.href} onClick={close} className="group/feature flex flex-col gap-3">
+            <span className="relative block aspect-[4/5] overflow-hidden bg-store-paper-deep">
+              <StoreImage
+                src={data.feature.imageUrl}
+                alt=""
+                sizes="20rem"
+                className="object-[50%_20%] transition-transform duration-700 group-hover/feature:scale-[1.03]"
+              />
+            </span>
+            <span className="flex items-center gap-1.5 text-sm font-medium text-store-ink">
+              {data.feature.label}
+              <ArrowRight
+                className="size-3.5 transition-transform group-hover/feature:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </span>
+          </Link>
+        ) : null}
+      </div>
+    </div>
+  );
+
+  const occasionsPanel = (
+    <div
+      id="nav-occasions"
+      hidden={open !== "occasions"}
+      className="absolute inset-x-0 top-full border-y border-store-hairline bg-store-surface"
+      onClick={(event) => (event.target as HTMLElement).closest("a") && close()}
+    >
+      <div className="mx-auto grid max-w-[90rem] grid-cols-2 gap-16 px-14 py-12">
+        {[
+          { title: "The wedding week", links: data.weddingWeek },
+          { title: "Every celebration", links: data.celebrations },
+        ].map((group) =>
+          group.links.length > 0 ? (
+            <div key={group.title} className="flex flex-col gap-5">
+              <p className={eyebrow}>{group.title}</p>
+              <ul className="flex flex-col">
+                {group.links.map((link) => (
+                  <li key={link.href} className="border-b border-store-hairline last:border-b-0">
+                    <Link
+                      href={link.href}
+                      onClick={close}
+                      className="group/occasion flex items-baseline justify-between gap-6 py-3"
+                    >
+                      <span className="font-heading text-[1.7rem] leading-none text-store-ink transition-colors group-hover/occasion:text-store-maroon">
+                        {link.label}
+                      </span>
+                      <span className="text-xs text-muted-foreground tabular-nums">{link.count} sarees</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null,
+        )}
+      </div>
+    </div>
+  );
+
   const plain =
-    "flex h-full items-center text-[0.85rem] font-medium tracking-[0.02em] text-store-ink-soft transition-colors hover:text-store-ink";
+    "group/navitem store-focus-parent flex h-full items-center text-[0.85rem] font-medium tracking-[0.02em] text-store-ink-soft transition-colors hover:text-store-ink";
 
   return (
     <div
@@ -178,94 +267,28 @@ export function SiteNav({ data }: { data: NavData }) {
               className={plain}
               onPointerEnter={(event) => event.pointerType !== "touch" && closeSoon()}
             >
-              New in
+              <span className={navLabel}>New in</span>
             </Link>
           </li>
-          <li className="h-full">{trigger("sarees", "Sarees")}</li>
-          <li className="h-full">{trigger("occasions", "Occasions")}</li>
+          <li className="h-full">
+            {trigger("sarees", "Sarees")}
+            {sareesPanel}
+          </li>
+          <li className="h-full">
+            {trigger("occasions", "Occasions")}
+            {occasionsPanel}
+          </li>
           <li className="h-full">
             <Link
               href="/sarees?featured=1"
               className={plain}
               onPointerEnter={(event) => event.pointerType !== "touch" && closeSoon()}
             >
-              The heirloom edit
+              <span className={navLabel}>The heirloom edit</span>
             </Link>
           </li>
         </ul>
       </nav>
-
-      <div
-        id="nav-sarees"
-        hidden={open !== "sarees"}
-        className="absolute inset-x-0 top-full border-y border-store-hairline bg-store-surface"
-        onClick={(event) => (event.target as HTMLElement).closest("a") && close()}
-      >
-        <div className="mx-auto grid max-w-[90rem] grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.3fr)] gap-10 px-14 py-11">
-          <LinkList title="Collections" links={data.collections} onNavigate={close} />
-          <LinkList title="Style" links={data.weaves} onNavigate={close} />
-          <div className="flex flex-col gap-10">
-            <LinkList title="Fabric" links={data.fabrics} onNavigate={close} />
-            <LinkList title="Price" links={data.prices} onNavigate={close} />
-          </div>
-          <ColourList links={data.colours} onNavigate={close} />
-          {data.feature ? (
-            <Link href={data.feature.href} onClick={close} className="group/feature flex flex-col gap-3">
-              <span className="relative block aspect-[4/5] overflow-hidden bg-store-paper-deep">
-                <StoreImage
-                  src={data.feature.imageUrl}
-                  alt=""
-                  sizes="20rem"
-                  className="object-[50%_20%] transition-transform duration-700 group-hover/feature:scale-[1.03]"
-                />
-              </span>
-              <span className="flex items-center gap-1.5 text-sm font-medium text-store-ink">
-                {data.feature.label}
-                <ArrowRight
-                  className="size-3.5 transition-transform group-hover/feature:translate-x-0.5"
-                  aria-hidden="true"
-                />
-              </span>
-            </Link>
-          ) : null}
-        </div>
-      </div>
-
-      <div
-        id="nav-occasions"
-        hidden={open !== "occasions"}
-        className="absolute inset-x-0 top-full border-y border-store-hairline bg-store-surface"
-        onClick={(event) => (event.target as HTMLElement).closest("a") && close()}
-      >
-        <div className="mx-auto grid max-w-[90rem] grid-cols-2 gap-16 px-14 py-12">
-          {[
-            { title: "The wedding week", links: data.weddingWeek },
-            { title: "Every celebration", links: data.celebrations },
-          ].map((group) =>
-            group.links.length > 0 ? (
-              <div key={group.title} className="flex flex-col gap-5">
-                <p className={eyebrow}>{group.title}</p>
-                <ul className="flex flex-col">
-                  {group.links.map((link) => (
-                    <li key={link.href} className="border-b border-store-hairline last:border-b-0">
-                      <Link
-                        href={link.href}
-                        onClick={close}
-                        className="group/occasion flex items-baseline justify-between gap-6 py-3"
-                      >
-                        <span className="font-heading text-[1.7rem] leading-none text-store-ink transition-colors group-hover/occasion:text-store-maroon">
-                          {link.label}
-                        </span>
-                        <span className="text-xs text-muted-foreground tabular-nums">{link.count} sarees</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null,
-          )}
-        </div>
-      </div>
     </div>
   );
 }

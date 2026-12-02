@@ -203,9 +203,14 @@
   --accent: var(--store-paper-deep);
   --accent-foreground: var(--store-ink);
   --border: var(--store-hairline);
-  --input: oklch(0.8 0.02 78); /* #c9bdab field edges */
+  /* Field and tick-box edges: 3:1 or more on the page, the panels and the quiet bands (WCAG 1.4.11). */
+  --input: oklch(0.56 0.02 70); /* #7d7469 */
   --ring: var(--store-maroon);
   --radius: 0.125rem;
+  /* Messages that something went wrong: 5:1 or more on the page and on their tinted boxes. */
+  --destructive: oklch(0.5 0.19 27); /* #b42420 */
+  /* Where the keyboard is: maroon on the page, brass on dark sections (.store-on-dark). */
+  --store-focus: var(--store-maroon);
 
   --app-font-heading: var(--font-store-serif), "Newsreader", Georgia, "Times New Roman", serif;
   --app-font-sans:
@@ -214,6 +219,13 @@
   font-family: var(--app-font-sans);
   color: var(--store-ink);
   background-color: var(--store-paper);
+  /* The shop has no italic fonts and sets nothing in italics: never let the browser fake a slanted one. */
+  font-synthesis-style: none;
+}
+/* Dark sections (the footer, the heirloom edit): the keyboard outline turns brass, which shows on ink. */
+.store-root .store-on-dark,
+.store-root.store-on-dark {
+  --store-focus: var(--store-brass);
 }
 .store-root ::selection {
   background-color: color-mix(in oklch, var(--store-maroon) 16%, transparent);
@@ -263,4 +275,45 @@
     font-weight: 450;
     letter-spacing: -0.01em;
   }
+
+  /*
+   * Accessibility (WCAG 2.2 AA). Every control shows where the keyboard is with a solid 2px outline
+   * (2.4.7; 3:1 or more against what is around it, 1.4.11). Where the box around a control shows the
+   * outline instead (a product card, an underlined field), the control has .store-focus-parent.
+   */
+  .store-root :focus-visible:not(.store-focus-parent) {
+    /* Important: the shared controls (buttons, fields, tick boxes) bring a soft ring that is too faint. */
+    outline: 2px solid var(--store-focus) !important;
+    outline-offset: 2px;
+    box-shadow: none !important;
+  }
+  /* ...and such a control never shows the browser's own faint ring as well. */
+  .store-root .store-focus-parent:focus-visible {
+    outline: none !important;
+  }
+  /* Whatever the keyboard reaches is scrolled clear of the sticky header (2.4.11), and so are #anchors. */
+  html:has(.store-root) {
+    scroll-padding-top: 8rem;
+  }
+}
+
+/*
+ * Messages (Sonner), in the shop and the admin: the coloured messages' words at 4.5:1 or more on their
+ * backgrounds (WCAG 1.4.3), a close button big enough to press (24px, 2.5.8) with a clear keyboard outline.
+ * One step more specific than the library's own rules, which it adds to the page itself.
+ */
+:root [data-sonner-toaster][data-sonner-theme="light"] {
+  --success-text: hsl(140 100% 21%);
+  --info-text: hsl(210 92% 33%);
+  --warning-text: hsl(31 92% 27%);
+  --error-text: hsl(360 85% 37%);
+}
+:root [data-sonner-toast][data-styled="true"] [data-close-button] {
+  width: 24px;
+  height: 24px;
+}
+:root [data-sonner-toast][data-styled="true"] [data-close-button]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  box-shadow: none;
 }

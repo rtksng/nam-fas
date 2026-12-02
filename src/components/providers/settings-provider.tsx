@@ -7,6 +7,7 @@ import { DEFAULT_TIME_ZONE } from "@/config/constants";
 import { apiGet } from "@/lib/http/client";
 import { queryKeys } from "@/lib/query-keys";
 import type { BusinessSettingsDto } from "@/modules/settings/settings.service";
+import { DEFAULT_PARCEL } from "@/modules/settings/parcel";
 import { DEFAULT_SHOP_RULES } from "@/modules/settings/shop-rules";
 
 const { shippingCharge: defaultShippingCharge, ...defaultRules } = DEFAULT_SHOP_RULES;
@@ -32,6 +33,7 @@ export const DEFAULT_BUSINESS_SETTINGS: BusinessSettings = {
   defaultLowStockThreshold: 5,
   timeZone: DEFAULT_TIME_ZONE,
   ...defaultRules,
+  ...DEFAULT_PARCEL,
   updatedAt: null,
 };
 

@@ -44,6 +44,10 @@ export function FilterSheet({
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-store-hairline px-6">
           <SheetTitle className="font-heading text-2xl font-normal text-store-ink">Filter</SheetTitle>
           <SheetDescription className="sr-only">Narrow down the sarees shown</SheetDescription>
+          {/* The page behind is hidden from screen readers while the panel is open: say the new count here. */}
+          <p role="status" className="sr-only">
+            {total} {total === 1 ? "saree" : "sarees"}
+          </p>
           <SheetClose className="flex h-10 items-center gap-2 text-[0.8rem] font-medium text-store-ink">
             Close
             <X className="size-4" aria-hidden="true" />
@@ -55,7 +59,7 @@ export function FilterSheet({
             <Link
               href={clearHref}
               scroll={false}
-              className="text-sm font-medium text-store-ink underline underline-offset-4"
+              className="inline-flex min-h-10 items-center text-sm font-medium text-store-ink underline underline-offset-4"
             >
               Clear all
             </Link>

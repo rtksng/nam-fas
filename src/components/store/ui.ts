@@ -21,3 +21,6 @@ export const textLink =
 
 /** A small label above a title ("The weaves"): brass, spaced capitals. */
 export const eyebrow = "text-[0.7rem] font-medium tracking-[0.2em] text-store-brass-ink uppercase";
+
+/** The same label on a dark section: the lighter brass (4.7:1 on ink; the darker one would not show). */
+export const eyebrowOnDark = "text-[0.7rem] font-medium tracking-[0.2em] text-store-brass uppercase";

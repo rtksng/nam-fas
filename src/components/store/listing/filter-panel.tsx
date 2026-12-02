@@ -51,7 +51,7 @@ function ShowMore({ items, className }: { items: ReactNode[]; className?: string
     <div className="flex flex-col gap-3">
       <ul className={className}>{items.slice(0, VISIBLE_VALUES)}</ul>
       <details className="group/more">
-        <summary className="w-fit cursor-pointer list-none text-xs font-medium text-store-ink underline underline-offset-4 [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-8 w-fit cursor-pointer list-none items-center text-xs font-medium text-store-ink underline underline-offset-4 [&::-webkit-details-marker]:hidden">
           <span className="group-open/more:hidden">Show {items.length - VISIBLE_VALUES} more</span>
           <span className="hidden group-open/more:inline">Show fewer</span>
         </summary>
@@ -97,7 +97,7 @@ function ValueLink({
           {selected && round ? <span className="size-1.5 rounded-full bg-store-paper" /> : null}
           {selected && !round ? <Check className="size-3" strokeWidth={2.5} /> : null}
         </span>
-        <span className="min-w-0 flex-1 truncate">{label}</span>
+        <span className="min-w-0 flex-1">{label}</span>
         {count !== undefined ? <span className="text-xs text-muted-foreground tabular-nums">{count}</span> : null}
       </Link>
     </li>

@@ -49,7 +49,7 @@ export default async function MyOrdersPage({ searchParams }: PageProps<"/account
                     <span className="font-semibold">{order.orderNumber}</span>
                     <OrderStatusBadge status={order.status} />
                   </div>
-                  <p className="truncate text-sm">
+                  <p className="text-sm">
                     {order.firstItemName}
                     {order.moreItems > 0 ? (
                       <span className="text-muted-foreground"> and {order.moreItems} more</span>
@@ -73,7 +73,10 @@ export default async function MyOrdersPage({ searchParams }: PageProps<"/account
       {meta.totalPages > 1 ? (
         <nav aria-label="Pages" className="flex items-center justify-between text-sm">
           {page > 1 ? (
-            <Link href={`/account/orders?page=${page - 1}`} className="text-primary hover:underline">
+            <Link
+              href={`/account/orders?page=${page - 1}`}
+              className="text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+            >
               ← Newer orders
             </Link>
           ) : (
@@ -83,7 +86,10 @@ export default async function MyOrdersPage({ searchParams }: PageProps<"/account
             Page {page} of {meta.totalPages}
           </span>
           {page < meta.totalPages ? (
-            <Link href={`/account/orders?page=${page + 1}`} className="text-primary hover:underline">
+            <Link
+              href={`/account/orders?page=${page + 1}`}
+              className="text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+            >
               Older orders →
             </Link>
           ) : (

@@ -110,7 +110,8 @@ export function Turnstile({
 
   return (
     <div className="flex flex-col gap-1">
-      <div ref={container} className="min-h-[65px]" />
+      {/* Cloudflare draws its own widget here (its accessibility is theirs); the attribute marks it for checks. */}
+      <div ref={container} data-bot-check="" className="min-h-[65px]" />
       {failed ? (
         <p className="text-sm text-destructive" role="alert">
           The safety check could not load. Check your internet connection, then reload the page.

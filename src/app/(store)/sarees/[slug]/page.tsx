@@ -178,18 +178,21 @@ export default async function ProductPage({ params }: PageProps<"/sarees/[slug]"
         <nav aria-label="Breadcrumb" className="text-xs text-muted-foreground">
           <ol className="flex flex-wrap items-center gap-1.5">
             <li>
-              <Link href="/" className="hover:text-store-ink hover:underline">
+              <Link href="/" className="inline-flex min-h-6 items-center hover:text-store-ink hover:underline">
                 Home
               </Link>
             </li>
             <li aria-hidden="true">/</li>
             <li>
-              <Link href={`/category/${product.category.slug}`} className="hover:text-store-ink hover:underline">
+              <Link
+                href={`/category/${product.category.slug}`}
+                className="inline-flex min-h-6 items-center hover:text-store-ink hover:underline"
+              >
                 {product.category.name}
               </Link>
             </li>
             <li aria-hidden="true">/</li>
-            <li aria-current="page" className="truncate text-store-ink">
+            <li aria-current="page" className="text-store-ink">
               {product.name}
             </li>
           </ol>

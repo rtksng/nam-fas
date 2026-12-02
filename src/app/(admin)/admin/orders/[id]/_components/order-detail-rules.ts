@@ -17,6 +17,7 @@ import {
 } from "@/modules/orders/orders.rules";
 import type { CreateReturnInput, ReceiveReturnInput, UpdateOrderInput } from "@/modules/orders/orders.schemas";
 import type { OrderDetailDto, OrderItemDto } from "@/modules/orders/orders.types";
+import { DEFAULT_PARCEL, type ParcelDefaults, parcelFor } from "@/modules/settings/parcel";
 import {
   isPostHandoverStatus,
   SHIPMENT_STATUS_LABELS,
@@ -546,20 +547,20 @@ export function buildTrackingEventPayload(
   };
 }
 
-/** Starting package values for a new shipment (about 500 g and a 35 × 25 cm box per saree). */
-export function defaultPackage(units: number): {
+/**
+ * Starting package values for a new shipment: the shop's usual parcel (Settings → Parcels) for this many
+ * sarees (each adds its weight and a little height). Without the setting: 500 g and a 35 × 25 × 5 cm box.
+ */
+export function defaultPackage(
+  units: number,
+  parcel: ParcelDefaults = DEFAULT_PARCEL,
+): {
   weightGrams: number;
   lengthCm: number;
   widthCm: number;
   heightCm: number;
 } {
-  const count = Math.max(1, Math.floor(units));
-  return {
-    weightGrams: Math.min(50_000, 500 * count),
-    lengthCm: 35,
-    widthCm: 25,
-    heightCm: Math.min(300, 2 + 3 * count),
-  };
+  return parcelFor(units, parcel);
 }
 
 /**
@@ -591,6 +592,14 @@ export function selectableProviders<T extends { code: ShippingProvider; configur
   providers: readonly T[],
 ): T[] {
   return providers.filter((provider) => provider.code === "MANUAL" || provider.configured);
+}
+
+/**
+ * The courier a new shipment starts with, from the providers the admin can book with: Delhivery once it is
+ * set up (the shop's courier, chosen on 2 Dec 2026), otherwise Manual. Manual stays one click away.
+ */
+export function preferredShippingProvider(providers: readonly { code: ShippingProvider }[]): ShippingProvider {
+  return providers.some((provider) => provider.code === "DELHIVERY") ? "DELHIVERY" : "MANUAL";
 }
 
 /** Why a shipment cannot be created now (null when it can). */

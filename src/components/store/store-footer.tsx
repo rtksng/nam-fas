@@ -19,12 +19,12 @@ function FooterColumn({ title, children }: { title: string; children: React.Reac
 
 function FooterLinks({ links }: { links: { href: string; label: string }[] }) {
   return (
-    <ul className="flex flex-col gap-2.5 text-sm">
+    <ul className="flex flex-col gap-1 text-sm">
       {links.map((link) => (
         <li key={link.href}>
           <Link
             href={link.href}
-            className="text-store-paper/70 underline-offset-4 transition-colors hover:text-store-paper hover:underline"
+            className="inline-flex min-h-7 items-center text-store-paper/70 underline-offset-4 transition-colors hover:text-store-paper hover:underline"
           >
             {link.label}
           </Link>
@@ -44,9 +44,9 @@ export function StoreFooter({
 }) {
   const shown = categories.filter((category) => category.productCount > 0).slice(0, 6);
   const year = new Date().getFullYear();
-  const contact = "inline-flex items-center gap-2.5 text-store-paper/80 hover:text-store-paper";
+  const contact = "inline-flex min-h-7 items-center gap-2.5 text-store-paper/80 hover:text-store-paper";
   return (
-    <footer className="mt-28 bg-store-ink text-store-paper">
+    <footer className="store-on-dark mt-28 bg-store-ink text-store-paper">
       <div className="mx-auto grid max-w-[90rem] gap-14 px-5 pt-16 pb-12 sm:px-8 lg:grid-cols-12 lg:px-14 lg:pt-20">
         <div className="flex flex-col gap-6 lg:col-span-4">
           <p className="font-heading text-4xl leading-none">{shop.name}</p>

@@ -24,7 +24,7 @@ export function SortSelect({ basePath, state }: { basePath: string; state: Listi
             scroll: false,
           })
         }
-        className="h-10 cursor-pointer appearance-none bg-transparent pr-6 font-medium text-store-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-store-maroon"
+        className="h-10 cursor-pointer appearance-none border-b border-input bg-transparent pr-6 font-medium text-store-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-store-maroon"
       >
         {Object.entries(SORT_LABELS).map(([value, label]) => (
           <option key={value} value={value}>

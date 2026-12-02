@@ -10,6 +10,7 @@ import { getSettings, getShopRules, updateSettings } from "@/modules/settings/se
 import { DEFAULT_SHOP_RULES } from "@/modules/settings/shop-rules";
 import { createShipment } from "@/modules/shipping/shipping.service";
 
+import { STORE_COLUMN_READS } from "../../scripts/db/roles.mjs";
 import { adminContext } from "../helpers/context";
 import { queryAsOwner } from "../helpers/db";
 import { ensureSettings, makeProduct } from "../helpers/factories";
@@ -81,6 +82,52 @@ describe("Settings → Shop rules", () => {
     expect(await sqlStateOf("UPDATE business_settings SET unpaid_hold_minutes = 9")).toBe("23514");
     expect(await sqlStateOf("UPDATE business_settings SET free_shipping_from = -1")).toBe("23514");
     expect(await sqlStateOf("UPDATE business_settings SET free_shipping_from = NULL, cod_fee = 0")).toBeNull();
+  });
+});
+
+describe("Settings → Parcels (the usual parcel for one saree)", () => {
+  it("starts as the shipment form always did, saves a change and records it", async () => {
+    expect(await getSettings()).toMatchObject({
+      parcelWeightGrams: 500,
+      parcelLengthCm: 35,
+      parcelWidthCm: 25,
+      parcelHeightCm: 5,
+    });
+    await changeSettings({ parcelWeightGrams: 650, parcelLengthCm: 30, parcelWidthCm: 20, parcelHeightCm: 4 });
+    expect(await getSettings()).toMatchObject({
+      parcelWeightGrams: 650,
+      parcelLengthCm: 30,
+      parcelWidthCm: 20,
+      parcelHeightCm: 4,
+    });
+    const audit = await db.auditLog.findMany({ where: { entityType: "settings", action: "settings.updated" } });
+    expect(audit.at(-1)?.changes).toEqual({
+      parcelWeightGrams: { from: 500, to: 650 },
+      parcelLengthCm: { from: 35, to: 30 },
+      parcelWidthCm: { from: 25, to: 20 },
+      parcelHeightCm: { from: 5, to: 4 },
+    });
+  });
+
+  it("is held to its limits by the API and the database", async () => {
+    await getSettings();
+    expect(() => updateSettingsSchema.parse({ parcelWeightGrams: 20 })).toThrow();
+    expect(() => updateSettingsSchema.parse({ parcelHeightCm: 0 })).toThrow();
+    expect(await sqlStateOf("UPDATE business_settings SET parcel_weight_grams = 5001")).toBe("23514");
+    expect(await sqlStateOf("UPDATE business_settings SET parcel_length_cm = 4")).toBe("23514");
+    expect(await sqlStateOf("UPDATE business_settings SET parcel_width_cm = 151")).toBe("23514");
+    expect(await sqlStateOf("UPDATE business_settings SET parcel_height_cm = 0")).toBe("23514");
+    expect(
+      await sqlStateOf("UPDATE business_settings SET parcel_weight_grams = 50, parcel_height_cm = 100"),
+    ).toBeNull();
+  });
+
+  it("is admin only: the shop app's database user cannot read it", async () => {
+    await getSettings();
+    const storeReads: readonly string[] = STORE_COLUMN_READS.business_settings;
+    for (const column of ["parcel_weight_grams", "parcel_length_cm", "parcel_width_cm", "parcel_height_cm"]) {
+      expect(storeReads).not.toContain(column);
+    }
   });
 });
 

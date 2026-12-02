@@ -26,6 +26,7 @@ import { toZonedDateOnly } from "@/lib/datetime";
 import { formatINR } from "@/lib/money";
 import type { OrderDetailDto } from "@/modules/orders/orders.types";
 import type { ServiceabilityResult } from "@/modules/shipping/providers/types";
+import { parcelDefaultsFrom } from "@/modules/settings/parcel";
 import { createShipmentSchema } from "@/modules/shipping/shipping.schemas";
 
 import { Callout } from "./callout";
@@ -35,6 +36,7 @@ import {
   buildCreateShipmentPayload,
   courierRejectedBooking,
   defaultPackage,
+  preferredShippingProvider,
   selectableProviders,
   totalUnits,
   type CreateShipmentFormValues,
@@ -73,7 +75,8 @@ function CreateShipmentForm({
   onBusyChange: (busy: boolean) => void;
   onDone: () => void;
 }) {
-  const { timeZone } = useBusinessSettings();
+  const settings = useBusinessSettings();
+  const { timeZone } = settings;
   const [today] = React.useState(() => toZonedDateOnly(new Date(), timeZone));
   const idempotency = useIdempotencyKey();
   const providersQuery = useShippingProviders();
@@ -109,20 +112,29 @@ function CreateShipmentForm({
     [order.id],
   );
 
+  // Delhivery is the shop's courier: once it is set up, a new shipment starts with it.
+  const preferredProvider = preferredShippingProvider(providers);
   const form = useForm<CreateShipmentFormValues>({
     resolver: zodResolver(schema),
     mode: "onTouched",
     defaultValues: {
-      provider: "MANUAL",
+      provider: preferredProvider,
       courierName: "",
       awbNumber: "",
       trackingUrl: "",
-      ...defaultPackage(totalUnits(order.items)),
+      // The shop's usual parcel (Settings → Parcels), grown for the number of sarees.
+      ...defaultPackage(totalUnits(order.items), parcelDefaultsFrom(settings)),
       actualCourierCost: undefined,
       estimatedDeliveryDate: undefined,
       deliveryNotes: "",
     },
   });
+  // The courier list can arrive after the form opens: switch to Delhivery then, unless a courier was picked.
+  React.useEffect(() => {
+    if (!form.getFieldState("provider").isDirty && form.getValues("provider") !== preferredProvider) {
+      form.resetField("provider", { defaultValue: preferredProvider });
+    }
+  }, [form, preferredProvider]);
   const provider = useWatch({ control: form.control, name: "provider" });
   const isManual = provider === "MANUAL";
   const balanceDue = order.paymentSummary.balanceDue;
@@ -234,8 +246,8 @@ function CreateShipmentForm({
             <FormNumberField control={form.control} name="heightCm" label="Height" suffix="cm" required />
           </div>
           <p className="text-xs text-muted-foreground">
-            Pre-filled for {totalUnits(order.items)} saree(s) — weigh and measure the packed parcel for accurate courier
-            charges.
+            Pre-filled from your usual parcel (Settings → Parcels) for {totalUnits(order.items)} saree(s). Weigh and
+            measure the packed parcel: couriers charge by what they measure.
           </p>
         </fieldset>
 

@@ -1517,6 +1517,12 @@ model BusinessSettings {
   returnWindowDays         Int      @default(3) @map("return_window_days")
   /// Website: invoices are issued automatically (online orders when paid, COD orders on delivery).
   autoInvoices             Boolean  @default(true) @map("auto_invoices")
+  /// The usual parcel for one saree (Settings → Parcels): the shipment form starts from it. Grams and cm;
+  /// limits in src/modules/settings/parcel.ts and business_settings_parcel_chk.
+  parcelWeightGrams        Int      @default(500) @map("parcel_weight_grams")
+  parcelLengthCm           Int      @default(35) @map("parcel_length_cm")
+  parcelWidthCm            Int      @default(25) @map("parcel_width_cm")
+  parcelHeightCm           Int      @default(5) @map("parcel_height_cm")
   /// Customer emails switched on/off by the owner: { "ORDER_PACKED": true, … }. Types not listed use
   /// their default (see notifications.types.ts).
   emailNotifications       Json     @default("{}") @map("email_notifications")

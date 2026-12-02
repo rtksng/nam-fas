@@ -50,6 +50,11 @@ export interface SettingsFormOutput {
   fewLeftAt: number;
   returnWindowDays: number;
   autoInvoices: boolean;
+  // The usual parcel for one saree
+  parcelWeightGrams: number;
+  parcelLengthCm: number;
+  parcelWidthCm: number;
+  parcelHeightCm: number;
 }
 
 export const LOW_STOCK_THRESHOLD_MAX = 100_000;
@@ -113,6 +118,10 @@ export const settingsFormSchema = z
     fewLeftAt: numericValueSchema,
     returnWindowDays: numericValueSchema,
     autoInvoices: z.boolean(),
+    parcelWeightGrams: numericValueSchema,
+    parcelLengthCm: numericValueSchema,
+    parcelWidthCm: numericValueSchema,
+    parcelHeightCm: numericValueSchema,
   })
   .transform((values, ctx): SettingsFormOutput => {
     let valid = true;
@@ -239,6 +248,31 @@ export const settingsFormSchema = z
       "Enter the number of days, or 0.",
     );
 
+    const parcelWeightGrams = count(
+      "parcelWeightGrams",
+      values.parcelWeightGrams,
+      apiFields.parcelWeightGrams.unwrap(),
+      "Enter the weight in grams, for example 600.",
+    );
+    const parcelLengthCm = count(
+      "parcelLengthCm",
+      values.parcelLengthCm,
+      apiFields.parcelLengthCm.unwrap(),
+      "Enter the length in cm.",
+    );
+    const parcelWidthCm = count(
+      "parcelWidthCm",
+      values.parcelWidthCm,
+      apiFields.parcelWidthCm.unwrap(),
+      "Enter the width in cm.",
+    );
+    const parcelHeightCm = count(
+      "parcelHeightCm",
+      values.parcelHeightCm,
+      apiFields.parcelHeightCm.unwrap(),
+      "Enter the height in cm.",
+    );
+
     if (!valid) return z.NEVER;
     return {
       shopName,
@@ -265,6 +299,10 @@ export const settingsFormSchema = z
       fewLeftAt,
       returnWindowDays,
       autoInvoices: values.autoInvoices,
+      parcelWeightGrams,
+      parcelLengthCm,
+      parcelWidthCm,
+      parcelHeightCm,
     };
   });
 
@@ -345,6 +383,10 @@ export function settingsToFormValues(settings: BusinessSettingsDto): SettingsFor
     fewLeftAt: settings.fewLeftAt,
     returnWindowDays: settings.returnWindowDays,
     autoInvoices: settings.autoInvoices,
+    parcelWeightGrams: settings.parcelWeightGrams,
+    parcelLengthCm: settings.parcelLengthCm,
+    parcelWidthCm: settings.parcelWidthCm,
+    parcelHeightCm: settings.parcelHeightCm,
   };
 }
 
@@ -360,6 +402,14 @@ const SHOP_RULE_PATCH_FIELDS = [
   "fewLeftAt",
   "returnWindowDays",
   "autoInvoices",
+] as const satisfies readonly (keyof SettingsFormOutput & keyof UpdateSettingsInput)[];
+
+/** The usual parcel's fields, likewise. */
+const PARCEL_PATCH_FIELDS = [
+  "parcelWeightGrams",
+  "parcelLengthCm",
+  "parcelWidthCm",
+  "parcelHeightCm",
 ] as const satisfies readonly (keyof SettingsFormOutput & keyof UpdateSettingsInput)[];
 
 /**
@@ -396,7 +446,7 @@ export function buildSettingsPatch(baseline: BusinessSettingsDto, next: Settings
     patch.defaultLowStockThreshold = next.defaultLowStockThreshold;
   }
   if (next.timeZone !== baseline.timeZone) patch.timeZone = next.timeZone;
-  for (const field of SHOP_RULE_PATCH_FIELDS) {
+  for (const field of [...SHOP_RULE_PATCH_FIELDS, ...PARCEL_PATCH_FIELDS]) {
     if (next[field] !== baseline[field]) Object.assign(patch, { [field]: next[field] });
   }
   return patch;

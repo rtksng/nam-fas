@@ -39,7 +39,8 @@ export function DeliveryCheck() {
         <MapPin className="size-4 text-store-brass-ink" aria-hidden="true" />
         Delivery to your PIN code
       </label>
-      <div className="flex border-b border-store-ink/30 focus-within:border-store-ink">
+      {/* The field's line is dark enough to find (3:1), and the whole row is outlined while typing in it. */}
+      <div className="flex border-b border-input outline-offset-4 outline-store-maroon focus-within:border-store-ink has-[input:focus-visible]:outline-2">
         <input
           id={id}
           inputMode="numeric"
@@ -49,7 +50,7 @@ export function DeliveryCheck() {
           value={pincode}
           onChange={(event) => setPincode(event.target.value.replace(/\D/g, "").slice(0, 6))}
           aria-describedby={`${id}-result`}
-          className="h-10 min-w-0 flex-1 bg-transparent text-sm tracking-[0.2em] outline-none placeholder:tracking-normal"
+          className="store-focus-parent h-10 min-w-0 flex-1 bg-transparent text-sm tracking-[0.2em] outline-none placeholder:tracking-normal placeholder:text-muted-foreground"
         />
         <button
           type="submit"

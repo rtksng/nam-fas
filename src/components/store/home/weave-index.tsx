@@ -67,10 +67,13 @@ export function WeaveIndex({ entries }: { entries: WeaveEntry[] }) {
                 >
                   {entry.name}
                 </span>
-                {entry.line ? <span className="truncate text-[0.8rem] text-muted-foreground">{entry.line}</span> : null}
+                {entry.line ? <span className="text-[0.8rem] text-muted-foreground">{entry.line}</span> : null}
               </span>
               <span className="flex items-center gap-3 text-xs text-muted-foreground tabular-nums">
-                {entry.count}
+                <span>
+                  {entry.count}
+                  <span className="sr-only"> {entry.count === 1 ? "saree" : "sarees"}</span>
+                </span>
                 <ArrowUpRight
                   className="size-4 text-store-ink opacity-0 transition-opacity group-hover:opacity-100"
                   aria-hidden="true"

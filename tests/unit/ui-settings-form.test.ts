@@ -57,6 +57,10 @@ function settings(overrides: Partial<BusinessSettingsDto> = {}): BusinessSetting
     fewLeftAt: 3,
     returnWindowDays: 3,
     autoInvoices: true,
+    parcelWeightGrams: 500,
+    parcelLengthCm: 35,
+    parcelWidthCm: 25,
+    parcelHeightCm: 5,
     updatedAt: "2026-11-20T10:00:00.000Z",
     ...overrides,
   };
@@ -231,6 +235,25 @@ describe("settings form validation (API field rules)", () => {
       Object.keys(issuesOf({ ...base(), shopName: "", invoicePrefix: "", defaultLowStockThreshold: Number.NaN })),
     ).toEqual(["shopName", "invoicePrefix", "defaultLowStockThreshold"]);
   });
+
+  it("checks the usual parcel: whole grams and centimetres within the limits, in plain words", () => {
+    expect(issuesOf({ ...base(), parcelWeightGrams: undefined })).toEqual({
+      parcelWeightGrams: "Enter the weight in grams, for example 600.",
+    });
+    expect(issuesOf({ ...base(), parcelLengthCm: Number.NaN })).toEqual({ parcelLengthCm: "Enter a whole number." });
+    expect(issuesOf({ ...base(), parcelWeightGrams: 20 })).toEqual({
+      parcelWeightGrams: "Parcel weight must be at least 50.",
+    });
+    expect(issuesOf({ ...base(), parcelHeightCm: 101 })).toEqual({
+      parcelHeightCm: "Parcel height can be at most 100.",
+    });
+    expect(issuesOf({ ...base(), parcelWidthCm: 20.5 })).toEqual({
+      parcelWidthCm: "Parcel width must be a whole number.",
+    });
+    expect(
+      outputOf({ ...base(), parcelWeightGrams: 650, parcelLengthCm: 30, parcelWidthCm: 20, parcelHeightCm: 4 }),
+    ).toMatchObject({ parcelWeightGrams: 650, parcelLengthCm: 30, parcelWidthCm: 20, parcelHeightCm: 4 });
+  });
 });
 
 describe("PATCH /settings body (only changed fields)", () => {
@@ -242,6 +265,16 @@ describe("PATCH /settings body (only changed fields)", () => {
       outputOf({ ...values, shopName: "Sundari Silks", whatsappNumber: "98123 45678", defaultShippingCharge: 4900 }),
     );
     expect(patch).toEqual({ shopName: "Sundari Silks", whatsappNumber: "+919812345678", defaultShippingCharge: 4900 });
+    expect(updateSettingsSchema.safeParse(patch).success).toBe(true);
+  });
+
+  it("sends only the parcel values that changed", () => {
+    const current = settings();
+    const patch = buildSettingsPatch(
+      current,
+      outputOf({ ...settingsToFormValues(current), parcelWeightGrams: 650, parcelHeightCm: 4 }),
+    );
+    expect(patch).toEqual({ parcelWeightGrams: 650, parcelHeightCm: 4 });
     expect(updateSettingsSchema.safeParse(patch).success).toBe(true);
   });
 

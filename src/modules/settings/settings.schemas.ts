@@ -8,6 +8,7 @@ import { postalAddressSchema } from "@/lib/validation/address";
 import { gstinSchema, nullableText, optionalPhoneSchema, paiseSchema, requiredText } from "@/lib/validation/common";
 import { findStateByCode } from "@/lib/validation/indian-states";
 
+import { PARCEL_LIMITS } from "./parcel";
 import { SHOP_RULE_LIMITS } from "./shop-rules";
 
 const nullablePhone = optionalPhoneSchema.nullable().transform((value) => value ?? null);
@@ -74,6 +75,11 @@ export const updateSettingsSchema = z
     fewLeftAt: wholeNumber("“Only a few left” number", SHOP_RULE_LIMITS.fewLeftAt),
     returnWindowDays: wholeNumber("Return window", SHOP_RULE_LIMITS.returnWindowDays),
     autoInvoices: z.boolean(),
+    // The usual parcel (parcel.ts): the same limits as the database check.
+    parcelWeightGrams: wholeNumber("Parcel weight", PARCEL_LIMITS.parcelWeightGrams),
+    parcelLengthCm: wholeNumber("Parcel length", PARCEL_LIMITS.parcelLengthCm),
+    parcelWidthCm: wholeNumber("Parcel width", PARCEL_LIMITS.parcelWidthCm),
+    parcelHeightCm: wholeNumber("Parcel height", PARCEL_LIMITS.parcelHeightCm),
   })
   .partial()
   .superRefine((value, ctx) => {

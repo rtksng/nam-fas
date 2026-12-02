@@ -25,6 +25,7 @@ import { queryKeys } from "@/lib/query-keys";
 import type { UpdateSettingsInput } from "@/modules/settings/settings.schemas";
 
 import { LogoField } from "./logo-field";
+import { ParcelSection } from "./parcel-section";
 import { ShopRulesSection } from "./shop-rules-section";
 import {
   buildSettingsPatch,
@@ -197,6 +198,8 @@ export function BusinessSettingsForm({ settings, today }: BusinessSettingsFormPr
           <PickupAddressFields control={form.control} />
         </div>
       </SectionCard>
+
+      <ParcelSection control={form.control} />
 
       <SectionCard id="tax" title="Tax & invoices" description="GST registration and how your invoices are numbered.">
         <TaxFields control={form.control} today={today} />

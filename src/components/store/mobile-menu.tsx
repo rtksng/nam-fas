@@ -35,10 +35,14 @@ function Group({
                 <p className="text-[0.68rem] font-medium tracking-[0.2em] text-store-brass-ink uppercase">
                   {group.title}
                 </p>
-                <ul className="flex flex-col gap-2.5">
+                <ul className="flex flex-col">
                   {group.links.map((link) => (
                     <li key={link.href}>
-                      <Link href={link.href} onClick={onNavigate} className="text-[0.95rem] text-store-ink-soft">
+                      <Link
+                        href={link.href}
+                        onClick={onNavigate}
+                        className="flex min-h-10 items-center text-[0.95rem] text-store-ink-soft"
+                      >
                         {link.label}
                       </Link>
                     </li>
@@ -115,7 +119,7 @@ export function MobileMenu({ shopName, whatsapp, data }: { shopName: string; wha
               </Link>
             </li>
           </ul>
-          <ul className="mt-10 grid grid-cols-2 gap-x-6 gap-y-3 text-[0.95rem] text-store-ink-soft">
+          <ul className="mt-10 grid grid-cols-2 gap-x-6 text-[0.95rem] text-store-ink-soft">
             {[
               { href: "/account", label: "My account" },
               { href: "/account/orders", label: "Track my order" },
@@ -125,7 +129,7 @@ export function MobileMenu({ shopName, whatsapp, data }: { shopName: string; wha
               { href: "/cart", label: "Cart" },
             ].map((link) => (
               <li key={link.href}>
-                <Link href={link.href} onClick={close}>
+                <Link href={link.href} onClick={close} className="flex min-h-11 items-center">
                   {link.label}
                 </Link>
               </li>
@@ -136,7 +140,7 @@ export function MobileMenu({ shopName, whatsapp, data }: { shopName: string; wha
               href={whatsappHref(whatsapp, `Hello ${shopName}, I have a question about a saree.`)}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-8 inline-flex items-center gap-2 text-[0.95rem] font-medium text-store-maroon"
+              className="mt-6 inline-flex min-h-11 items-center gap-2 text-[0.95rem] font-medium text-store-maroon"
             >
               <MessageCircle className="size-4" aria-hidden="true" />
               Ask us on WhatsApp

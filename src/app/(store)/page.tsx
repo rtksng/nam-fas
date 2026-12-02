@@ -10,7 +10,7 @@ import { ProductCard } from "@/components/store/product-card";
 import { Rail, RailItem } from "@/components/store/product-rail";
 import { PageContainer, SectionHeading } from "@/components/store/section-heading";
 import { StoreImage } from "@/components/store/store-image";
-import { buttonOnDark, buttonPrimary, eyebrow, textLink } from "@/components/store/ui";
+import { buttonOnDark, buttonPrimary, eyebrow, eyebrowOnDark, textLink } from "@/components/store/ui";
 import { whatsappHref } from "@/lib/store/format";
 import { groupOccasions, shortCollectionName, weaveLine } from "@/lib/store/weaves";
 import {
@@ -167,27 +167,18 @@ export default async function HomePage() {
       {occasions.length > 0 ? (
         <section className="bg-store-paper-deep py-20 sm:py-28">
           <PageContainer wide className="flex flex-col gap-12">
-            <SectionHeading
-              eyebrow="Dress the occasion"
-              title={
-                <>
-                  From the first haldi <span className="italic">to the last reception</span>
-                </>
-              }
-            />
+            <SectionHeading eyebrow="Dress the occasion" title="From the first haldi to the last reception" />
             <OccasionGuide entries={occasions} />
           </PageContainer>
         </section>
       ) : null}
 
       {heirlooms.length > 0 ? (
-        <section className="bg-store-ink py-20 text-store-paper sm:py-28">
+        <section className="store-on-dark bg-store-ink py-20 text-store-paper sm:py-28">
           <PageContainer wide className="grid gap-12 lg:grid-cols-12 lg:gap-16">
             <div className="flex flex-col items-start gap-6 lg:col-span-4 lg:pt-6">
-              <p className={`${eyebrow} text-store-brass`}>The heirloom edit</p>
-              <h2 className="text-[2.6rem] leading-[1.03] text-store-paper sm:text-6xl">
-                Made to be <span className="italic">handed down</span>
-              </h2>
+              <p className={eyebrowOnDark}>The heirloom edit</p>
+              <h2 className="text-[2.6rem] leading-[1.03] text-store-paper sm:text-6xl">Made to be handed down</h2>
               <p className="max-w-sm text-[0.95rem] leading-relaxed text-store-paper/70">
                 Kanjivarams with real zari, Banarasis that take weeks on the loom, bridal silks that outlive the
                 occasion. Our finest pieces, chosen one at a time.
@@ -256,7 +247,7 @@ export default async function HomePage() {
                         ) : null}
                       </span>
                       <span className="flex min-w-0 flex-1 flex-col gap-1">
-                        <span className="truncate text-[0.9rem] text-store-ink underline-offset-4 group-hover:underline">
+                        <span className="text-[0.9rem] text-store-ink underline-offset-4 group-hover:underline">
                           {product.name}
                         </span>
                         <Price

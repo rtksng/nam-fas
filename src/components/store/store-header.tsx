@@ -92,7 +92,7 @@ export function StoreHeader({
               // eslint-disable-next-line @next/next/no-img-element -- the shop's own logo, any size
               <img src={shop.logoUrl} alt="" className="h-8 w-auto max-w-24 object-contain lg:h-10" />
             ) : null}
-            <span className="truncate font-heading text-[1.55rem] leading-none tracking-[0.01em] text-store-maroon lg:text-[1.8rem]">
+            <span className="font-heading text-[1.3rem] leading-[1.05] tracking-[0.01em] text-balance text-store-maroon min-[400px]:text-[1.55rem] lg:text-[1.8rem]">
               {shop.name}
             </span>
           </Link>
@@ -104,7 +104,7 @@ export function StoreHeader({
             />
             <Link
               href="/account"
-              className="hidden h-10 items-center text-store-ink-soft transition-colors hover:text-store-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-store-maroon sm:flex"
+              className="hidden size-10 items-center justify-center text-store-ink-soft transition-colors hover:text-store-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-store-maroon sm:flex"
               aria-label="My account"
             >
               <UserRound className="size-[1.15rem]" strokeWidth={1.5} aria-hidden="true" />

@@ -229,7 +229,7 @@ export function SignInForm({
                 type="button"
                 onClick={() => void sendCode()}
                 disabled={pending || secondsLeft > 0}
-                className="font-medium text-primary hover:underline disabled:text-muted-foreground disabled:no-underline"
+                className="font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary disabled:text-muted-foreground disabled:no-underline"
               >
                 {secondsLeft > 0 ? `Send a new code in ${secondsLeft} s` : "Send a new code"}
               </button>

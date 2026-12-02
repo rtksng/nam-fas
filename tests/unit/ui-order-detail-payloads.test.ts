@@ -14,6 +14,7 @@ import {
   nextShipmentStatuses,
   returnFormLines,
   safeExternalUrl,
+  preferredShippingProvider,
   selectableProviders,
   shipmentToFormValues,
   trackingUpdateEffects,
@@ -248,6 +249,18 @@ describe("shipment creation", () => {
         { code: "DELHIVERY" as const, configured: true },
       ]).length,
     ).toBe(2);
+  });
+
+  it("starts a new shipment with Delhivery once it is set up, otherwise with Manual", () => {
+    expect(preferredShippingProvider([{ code: "MANUAL" }])).toBe("MANUAL");
+    expect(preferredShippingProvider([])).toBe("MANUAL");
+    expect(preferredShippingProvider([{ code: "MANUAL" }, { code: "DELHIVERY" }])).toBe("DELHIVERY");
+    // Only couriers that can be booked reach it: an unconfigured Delhivery is filtered out first.
+    const bookable = selectableProviders([
+      { code: "MANUAL" as const, configured: true },
+      { code: "DELHIVERY" as const, configured: false },
+    ]);
+    expect(preferredShippingProvider(bookable)).toBe("MANUAL");
   });
 
   it("allows creating a shipment only for confirmed or packed orders without an active shipment", () => {

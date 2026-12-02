@@ -18,6 +18,8 @@ domain, your money or your customers' details.
       the contact, privacy, terms, delivery and returns pages: the shop has all of them.
 - [ ] **A mail account on your domain** for sending (Zoho Mail, Google Workspace, or any provider that
       gives you SMTP), e.g. `orders@yourshop.in`.
+- [ ] **Delhivery One**, the shop's courier (free to join): KYC, your pickup address registered as a
+      warehouse, the wallet topped up. Optional backup: a free **Shiprocket** account. See section 8a.
 - [ ] **A server** (Ubuntu 24.04, 2 CPUs, 4 GB) from any provider, ideally in Mumbai.
 - [ ] **Backup storage**: Cloudflare R2 or Backblaze B2 ([docs/operations.md#off-site-backups](operations.md#off-site-backups)).
 - [ ] **healthchecks.io** (tells you when backups stop) and an uptime monitor such as UptimeRobot (tells
@@ -112,6 +114,26 @@ without real money.
 - [ ] Restart both apps. Admin → Settings → Online payments says Razorpay is connected with test keys,
       and that the webhook is set up.
 
+## 8a. Delhivery: first on its test system
+
+The admin's Delhivery connection was built from Delhivery's documents but has never met a real account,
+so it is tried on Delhivery's test system (staging) first. Details: [courier-integration.md](courier-integration.md).
+
+- [ ] Your rate card: from your pickup PIN code, 0.5 and 1 kg parcels to your city, your state, a metro
+      and the north-east, prepaid and cash on delivery. Confirm the volumetric rule (÷ 5000, or ÷ 4000 on
+      surface), the COD fee, the days until COD money is paid, the cover for lost or damaged parcels
+      (expensive sarees), and the daily pickup cut-off.
+- [ ] Ask Delhivery for **staging** API access. Delhivery One → Settings → API Setup gives the token. The
+      admin app's settings: `DELHIVERY_API_TOKEN`, `DELHIVERY_BASE_URL=https://staging-express.delhivery.com`,
+      `DELHIVERY_PICKUP_LOCATION` (the warehouse name **exactly** as registered) and a 32+ character
+      `DELHIVERY_WEBHOOK_SECRET`. The token goes in the **admin app only**; never send it by chat or email.
+- [ ] Restart the admin app and run the staging checklist at the end of
+      [courier-integration.md](courier-integration.md): a prepaid and a COD test parcel, label, cancel,
+      tracking.
+- [ ] Tracking updates (Scan Push): email `lastmile-integration@delhivery.com` the address
+      `https://www.<domain>/api/webhooks/courier/delhivery`, the header `x-delhivery-webhook-token` and its
+      value (your `DELHIVERY_WEBHOOK_SECRET`). They take 5–6 working days and test with live parcels.
+
 ## 9. Try everything, as a customer would (phone and computer)
 
 These matter most this time: the website's security settings for Razorpay's payment window changed in
@@ -126,8 +148,9 @@ the launch review, so each way of paying must be seen working on the real addres
       send its emails.
 - [ ] Close Razorpay's window without paying: the order waits, "Pay now" in My orders works, and it is
       cancelled by itself when the hold time ends.
-- [ ] In the admin: confirm the phone check of a COD order, pack, ship (with tracking), deliver; the
-      invoice downloads in My orders; a return request with a photo reaches you and can be accepted.
+- [ ] In the admin: confirm the phone check of a COD order, pack, ship with Delhivery (book, print the
+      label, request the pickup), deliver; the invoice downloads in My orders; a return request with a
+      photo reaches you and can be accepted.
 - [ ] Refund an online test order from the admin: the refund shows in Razorpay and on the order.
 - [ ] Free outside checks: [securityheaders.com](https://securityheaders.com) for `www.` (grade A) and
       [SSL Labs](https://www.ssllabs.com/ssltest/) for both addresses (grade A).
@@ -148,6 +171,8 @@ the launch review, so each way of paying must be seen working on the real addres
 - [ ] Cancel the test orders from step 9 in the admin.
 - [ ] Razorpay: switch to **live mode**, make the live key and the **live** webhook (live and test have
       separate webhooks and secrets), put them in the settings files as in step 8, restart both apps.
+- [ ] Delhivery: the **production** token and `DELHIVERY_BASE_URL=https://track.delhivery.com` in the admin
+      app's settings, restart it, and book your first real parcel.
       Admin → Settings → Online payments says Razorpay is connected with live keys.
 - [ ] One real payment of a small amount with your own card or UPI, then refund it from the admin.
 - [ ] Google Search Console: add `https://www.<domain>` and submit `https://www.<domain>/sitemap.xml`.

@@ -44,6 +44,11 @@ export interface BusinessSettingsDto {
   fewLeftAt: number;
   returnWindowDays: number;
   autoInvoices: boolean;
+  // The usual parcel for one saree (see parcel.ts)
+  parcelWeightGrams: number;
+  parcelLengthCm: number;
+  parcelWidthCm: number;
+  parcelHeightCm: number;
   updatedAt: string | null;
 }
 
@@ -92,6 +97,10 @@ export async function getSettings(client: Db = db): Promise<BusinessSettingsDto>
     fewLeftAt: row.fewLeftAt,
     returnWindowDays: row.returnWindowDays,
     autoInvoices: row.autoInvoices,
+    parcelWeightGrams: row.parcelWeightGrams,
+    parcelLengthCm: row.parcelLengthCm,
+    parcelWidthCm: row.parcelWidthCm,
+    parcelHeightCm: row.parcelHeightCm,
     updatedAt: row.updatedAt.toISOString(),
   };
 }
@@ -136,6 +145,10 @@ const AUDITED_FIELDS = [
   "fewLeftAt",
   "returnWindowDays",
   "autoInvoices",
+  "parcelWeightGrams",
+  "parcelLengthCm",
+  "parcelWidthCm",
+  "parcelHeightCm",
 ] as const;
 
 /** Shop-rule fields: a change to any of them is recorded as its own audit action. */
@@ -190,6 +203,10 @@ export async function updateSettings(input: UpdateSettings, ctx: ServiceContext)
         ...(input.fewLeftAt !== undefined && { fewLeftAt: input.fewLeftAt }),
         ...(input.returnWindowDays !== undefined && { returnWindowDays: input.returnWindowDays }),
         ...(input.autoInvoices !== undefined && { autoInvoices: input.autoInvoices }),
+        ...(input.parcelWeightGrams !== undefined && { parcelWeightGrams: input.parcelWeightGrams }),
+        ...(input.parcelLengthCm !== undefined && { parcelLengthCm: input.parcelLengthCm }),
+        ...(input.parcelWidthCm !== undefined && { parcelWidthCm: input.parcelWidthCm }),
+        ...(input.parcelHeightCm !== undefined && { parcelHeightCm: input.parcelHeightCm }),
       },
     });
     const changes = diffFields(

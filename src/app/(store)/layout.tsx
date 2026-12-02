@@ -13,11 +13,11 @@ import { getPublicFilters, getPublicShop, listPublicCategories } from "@/modules
 
 /**
  * Display type: Newsreader (SIL Open Font License), a serif made for screens, with its optical sizes;
- * downloaded at build time and served by the shop.
+ * downloaded at build time and served by the shop. Upright only: the shop sets nothing in italics.
  */
 const serif = Newsreader({
   subsets: ["latin"],
-  style: ["normal", "italic"],
+  style: ["normal"],
   axes: ["opsz"],
   variable: "--font-store-serif",
   display: "swap",

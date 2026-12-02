@@ -64,7 +64,14 @@ export function ProductCard({
   const status = statusOf(product);
   const dark = tone === "dark";
   return (
-    <article className="group relative flex flex-col">
+    // The whole card is the link (its name stretches over it), so the keyboard outline goes round the card:
+    // maroon on the page, brass on a dark section (maroon would not show on ink).
+    <article
+      className={cn(
+        "group relative flex flex-col has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-4",
+        dark ? "has-[a:focus-visible]:outline-store-brass" : "has-[a:focus-visible]:outline-store-maroon",
+      )}
+    >
       <div className={cn("relative aspect-[2/3] overflow-hidden", dark ? "bg-white/5" : "bg-store-paper-deep")}>
         {product.image ? (
           <>
@@ -106,16 +113,16 @@ export function ProductCard({
             {status.label}
           </p>
         ) : null}
+        {/* The full name, never cut short (it must survive narrow screens and larger text spacing). */}
         <h3
           className={cn(
-            "line-clamp-2 font-sans text-[0.9rem] leading-snug font-normal",
+            "font-sans text-[0.9rem] leading-snug font-normal",
             dark ? "text-store-paper" : "text-store-ink",
           )}
         >
           <Link
             href={`/sarees/${product.slug}`}
-            className="after:absolute after:inset-0 focus-visible:outline-none"
-            title={product.name}
+            className="store-focus-parent after:absolute after:inset-0 focus-visible:outline-none"
           >
             {product.name}
           </Link>
@@ -144,10 +151,7 @@ export function ProductGrid({
   return (
     <ul className="grid grid-cols-2 gap-x-4 gap-y-12 sm:gap-x-6 md:grid-cols-3 xl:grid-cols-4 xl:gap-x-8">
       {products.map((product, index) => (
-        <li
-          key={product.slug}
-          className="focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-store-maroon"
-        >
+        <li key={product.slug}>
           <ProductCard product={product} preload={index < preloadFirst} />
         </li>
       ))}

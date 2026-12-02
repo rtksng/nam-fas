@@ -144,7 +144,7 @@ export default async function MyOrderPage({ params, searchParams }: PageProps<"/
               href={order.shipment.trackingUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+              className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
             >
               Track with the courier
               <ExternalLink className="size-3.5" aria-hidden="true" />
@@ -271,7 +271,10 @@ export default async function MyOrderPage({ params, searchParams }: PageProps<"/
 
       <p className="text-sm text-muted-foreground">
         Questions about this order?{" "}
-        <Link href="/contact" className="text-primary hover:underline">
+        <Link
+          href="/contact"
+          className="text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+        >
           Contact us
         </Link>{" "}
         and mention {order.orderNumber}.

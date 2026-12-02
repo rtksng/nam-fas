@@ -122,7 +122,7 @@ export function OccasionGuide({ entries }: { entries: OccasionEntry[] }) {
             <p className={eyebrow}>
               {current.group} · {current.count} {current.count === 1 ? "saree" : "sarees"}
             </p>
-            <p className="max-w-lg font-heading text-2xl leading-snug text-store-ink italic sm:text-[1.75rem]">
+            <p className="max-w-lg font-heading text-2xl leading-snug text-store-ink sm:text-[1.75rem]">
               {current.note}
             </p>
           </div>

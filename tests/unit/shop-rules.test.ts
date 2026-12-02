@@ -23,6 +23,7 @@ import {
   quoteOrderSchema,
   updateOrderSchema,
 } from "@/modules/orders/orders.schemas";
+import { DEFAULT_PARCEL } from "@/modules/settings/parcel";
 import { updateSettingsSchema } from "@/modules/settings/settings.schemas";
 import type { BusinessSettingsDto } from "@/modules/settings/settings.service";
 import {
@@ -61,6 +62,7 @@ function settings(overrides: Partial<BusinessSettingsDto> = {}): BusinessSetting
     defaultLowStockThreshold: 5,
     timeZone: "Asia/Kolkata",
     ...rules,
+    ...DEFAULT_PARCEL,
     updatedAt: "2026-11-28T10:00:00.000Z",
     ...overrides,
   };

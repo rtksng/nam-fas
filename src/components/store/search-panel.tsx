@@ -50,15 +50,16 @@ export function SearchPanel({
             <label htmlFor="store-search" className="sr-only">
               Search sarees
             </label>
-            <div className="flex items-end gap-4 border-b border-store-ink pb-3">
+            <div className="flex items-end gap-4 border-b border-store-ink pb-3 outline-offset-8 outline-store-maroon has-[input:focus-visible]:outline-2">
               <input
                 ref={inputRef}
                 id="store-search"
                 name="q"
                 type="search"
                 maxLength={60}
+                autoComplete="off"
                 placeholder="Kanjivaram, organza, mustard…"
-                className="min-w-0 flex-1 bg-transparent font-heading text-3xl text-store-ink outline-none placeholder:text-store-ink/30 sm:text-5xl"
+                className="store-focus-parent min-w-0 flex-1 bg-transparent font-heading text-3xl text-store-ink outline-none placeholder:text-muted-foreground sm:text-5xl"
               />
               <button
                 type="submit"
@@ -77,13 +78,13 @@ export function SearchPanel({
               group.links.length > 0 ? (
                 <div key={group.title} className="flex flex-col gap-3">
                   <p className={eyebrow}>{group.title}</p>
-                  <ul className="flex flex-wrap gap-x-5 gap-y-2">
+                  <ul className="flex flex-wrap gap-x-5 gap-y-1">
                     {group.links.map((link) => (
                       <li key={link.href}>
                         <Link
                           href={link.href}
                           onClick={() => setOpen(false)}
-                          className="text-[0.95rem] text-store-ink-soft underline-offset-4 hover:text-store-ink hover:underline"
+                          className="inline-flex min-h-8 items-center text-[0.95rem] text-store-ink-soft underline-offset-4 hover:text-store-ink hover:underline"
                         >
                           {link.label}
                         </Link>

@@ -924,7 +924,8 @@ nothing that reads as a copy of theirs or as a template. The Libas-like version 
   only for fine lines; Newsreader (a serif drawn for reading on screens, with optical sizes) for titles,
   Hanken Grotesk for text; square buttons and fields, hairline rules instead of boxes and shadows. Both
   fonts are free and served by the shop itself. (The first title font, Bodoni Moda, was hard to read at
-  large sizes, so it was replaced; the buttons went back from ink to the maroon.) The shared
+  large sizes, so it was replaced; the buttons went back from ink to the maroon.) Nothing is set in
+  italics: you did not want the slanted serif, so it is not even downloaded. The shared
   pieces are in `src/components/store/ui.ts` (buttons, links, labels) and the colours in the
   `.store-root` block of `src/app/globals.css`.
 - **Header and menus:** one quiet line with your shop rules, then the shop's name on the left, New in,
@@ -999,6 +1000,59 @@ nothing that reads as a copy of theirs or as a template. The Libas-like version 
 - **Your part:** restart your `pnpm dev` once (the new table). The demo is for trying the website out:
   never run `pnpm demo:load` on the live shop (it starts from its own empty database).
 
+### Accessibility (WCAG 2.2 AA) and every screen size (checked 2 Dec 2026)
+
+You asked for the website to pass the accessibility guidelines fully and to work on every screen.
+- **The standard:** WCAG 2.2 at levels A and AA, which is what laws and large buyers ask for (level AAA
+  is not meant for whole websites). The shop's pages were checked; the admin panel was not part of it.
+- **How:** `node .local/a11y/wcag-audit.mjs` runs both apps from one build and goes through the whole
+  shop as a visitor would: every page and state (the menus, search, filters, the photo viewer, the cart,
+  signing in with an emailed code, each checkout step and its error messages, the order page and its
+  cancel window, the account) at 1440 and 390 px. On each: axe-core 4.14 with every WCAG 2.0–2.2 A/AA
+  rule, and the checks axe cannot do: keyboard walks forwards and backwards (a visible outline at 3:1 on
+  every stop, never hidden behind the sticky header), 24 px tap targets, field edges at 3:1, autofill on
+  personal fields, reflow at 320 px and at 400% zoom, WCAG's text spacing, cut-off text, the hover menus,
+  the slideshow's pause, sorting keeping focus, windows closing with Escape and giving focus back, and
+  the colour of every text axe could not decide, measured directly.
+- **Fixed:**
+  - the home slideshow moved by itself with no way to stop it: it has a pause button now;
+  - a solid keyboard outline everywhere, maroon on the page and brass on the dark footer and heirloom band
+    (the old one was a faint ring at 2.5:1, almost invisible on dark; product cards in rows had none);
+    the header menu draws it round its words, and a control whose box or words carry the outline never
+    shows the browser's own ring as well;
+  - the Sarees and Occasions panels follow their button, so Tab goes straight into them; the photo viewer
+    gives focus back to the photo when it closes;
+  - field and tick-box edges darkened to 3:1 or more; the PIN code and search fields are outlined while
+    typing, and their example words are readable;
+  - contrast: the heirloom label on ink, the "Added to your cart" message (4.25:1, now 6:1), the red error
+    boxes; every link inside a sentence is underlined;
+  - targets of 24 px or more: menu, footer, search suggestion, breadcrumb and phone menu links, "Show
+    more", "Clear all", the account icon, the messages' close button;
+  - nothing is cut short with "…" any more (saree names on cards, in the cart and at checkout, collection
+    descriptions, the breadcrumb, the shop's name on a 320 px phone);
+  - screen readers hear the new count while filtering, the cart's quantity changes, and "15 sarees"
+    instead of a bare number; the order totals' list is valid; focus stays clear of the sticky header and
+    the filter bar;
+  - on a phone held sideways (a short screen) the slideshow photo is shorter, so the title shows.
+- **Result of the last run (the final build):** no axe violations on 64 page states; all 14 behaviour
+  checks pass; 16 keyboard walks (733 stops) with a visible 3:1 outline at every stop and nothing hidden
+  behind the header (some stops sit partly under it, which AA allows); no target under 24 px, no field
+  edge under 3:1, no cut-off text, no sideways scrolling; 16 text-spacing checks with nothing cut off;
+  454 colours axe could not decide, measured, none below the minimum. The report is in
+  `.local/a11y/report-6/` (`summary.md`, screenshots).
+- **Every screen size:** `node .local/a11y/responsive-sweep.mjs` checks the main pages at 19 sizes (320
+  to 2560 px wide, and a phone on its side): no sideways scrolling, the header's parts never overlap,
+  nothing sticks out, every photo loads. All pass. A phone on its side now sees the slideshow's title.
+- **What a person must do:** a program cannot listen like a screen reader user. Before launch, try the
+  shop once with NVDA (free, Windows) or TalkBack (Android): browse, sign in, buy, cancel. Cloudflare's
+  bot check and Razorpay's payment window belong to them. When you add sarees, keep each photo's
+  description meaningful: it is what a blind visitor hears.
+- **For whoever continues:** the rules live in `src/app/globals.css` (`.store-root :focus-visible`,
+  `.store-on-dark`, `scroll-padding-top`, the message colours). A control whose box shows the outline
+  has `store-focus-parent`; dark sections have `store-on-dark`; labels on dark use `eyebrowOnDark`; text
+  is never truncated; links in text are underlined; targets are 24 px or more. Run the audit again after
+  changing the shop's look.
+
 ## 3. Decisions for the owner
 
 All settled on 30 Nov 2026 (each the suggested option):
@@ -1033,6 +1087,35 @@ put back and the throwaway order cancelled afterwards).
    them with the rest of the customer's details (see "My orders" above).
 9. **How long the admin stays signed in: settled on 30 Nov 2026.** Signed out 12 hours after signing
    in, however active (and after 12 hours without use): you sign in once each working day. It was 7 days.
+10. **The courier: settled on 2 Dec 2026.** You chose **Delhivery**, signed up directly through
+    Delhivery One, as the shop's courier: the admin already books with it (PIN code check, booking and
+    label, pickup request, tracking updates and customer emails), it has the widest single network
+    (Ecom Express joined it in 2025), and it pays cash on delivery quickly. **Shiprocket's free plan** is
+    the backup (other couriers for PIN codes Delhivery does not reach, or Blue Dart for an expensive
+    saree; booked on Shiprocket's site and entered as Manual), and **India Post Speed Post** reaches
+    every PIN code. Once Delhivery is set up, a new shipment in the admin starts with it.
+    - **Before the first parcel:** ask Delhivery for your rate card from your pickup PIN code (0.5 and
+      1 kg, to your city, your state, a metro and the north-east) and confirm the volumetric rule (L × W ×
+      H ÷ 5000, or ÷ 4000 on surface), the COD fee, how many days until COD money is paid, the cover for
+      lost or damaged parcels (ask about expensive sarees), and the daily pickup cut-off. The steps are in
+      [docs/launch.md](docs/launch.md) section 8a.
+    - **You pack every parcel** (couriers only collect packed, labelled parcels): the saree folded in
+      tissue (a silica gel sachet with silk or zari, zari borders folded along the work), a poly bag or
+      cloth cover, then a tamper-proof courier bag (everyday sarees; Delhivery charges bags by their
+      actual weight up to 1 kg) or a slim box (silk and bridal). **Box size is money:** a 35 × 25 × 5 cm
+      box is billed as about 1 kg even for a 600 g saree; 30 × 20 × 4 cm stays in the 0.5 kg band
+      (Delhivery's slower surface service divides by 4000: 27 × 18 × 4 cm). Weigh each parcel and
+      photograph it on the scale with its label (and film the packing of an expensive saree): your proof
+      against wrong weight charges and "empty parcel" claims.
+    - **Settings → Parcels (built 2 Dec 2026):** once you have chosen your packaging, enter what one
+      packed saree weighs and its box (length, width, height). The shipment form starts from it (each
+      extra saree adds its weight and 3 cm), and the section shows what a courier bills such a parcel as,
+      so a box that is too big shows at once. Until you change it: 500 g and 35 × 25 × 5 cm, as before.
+      New columns on the settings row (migration `20261202090000_parcel_defaults`, admin only, held by
+      `business_settings_parcel_chk`); `src/modules/settings/parcel.ts`; tests in
+      `tests/unit/parcel.test.ts`, `ui-settings-form.test.ts` and `tests/integration/shop-rules.test.ts`;
+      screen check `node .local/ui-check-parcels.mjs` (7 checks). **Your part:** restart your `pnpm dev`
+      once (new columns).
 
 ## 4. Before going live (deployment checklist)
 

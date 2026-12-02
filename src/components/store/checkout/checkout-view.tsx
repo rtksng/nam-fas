@@ -175,7 +175,10 @@ export function CheckoutView({
                 {" "}
                 · {profile.phone ? formatShopPhone(profile.phone) : ""} · {profile.email}
               </span>
-              <Link href="/account" className="ml-2 text-primary underline-offset-4 hover:underline">
+              <Link
+                href="/account"
+                className="ml-2 text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+              >
                 Change
               </Link>
             </p>
@@ -246,7 +249,7 @@ export function CheckoutView({
                 <button
                   type="button"
                   onClick={() => setAddingAddress(true)}
-                  className="inline-flex w-fit items-center gap-2 text-sm font-medium text-primary hover:underline"
+                  className="inline-flex w-fit items-center gap-2 text-sm font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
                 >
                   <Plus className="size-4" aria-hidden="true" />
                   Add a new address
@@ -333,7 +336,7 @@ export function CheckoutView({
                   {line.thumbnailUrl ? <StoreImage src={line.thumbnailUrl} alt="" sizes="56px" /> : null}
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col text-sm">
-                  <span className="line-clamp-2 font-medium">{line.productName ?? "No longer available"}</span>
+                  <span className="font-medium">{line.productName ?? "No longer available"}</span>
                   <span className="text-muted-foreground">
                     {line.variantName ? `${line.variantName} · ` : ""}× {line.quantity}
                   </span>

@@ -8,6 +8,10 @@ The shipping module talks to couriers only through `ShippingProviderAdapter`
 | **Manual** (`MANUAL`) | Always available — the default | Admin records courier name, AWB, tracking URL, costs and status updates; a printable label is generated locally |
 | **Delhivery** (`DELHIVERY`) | Implemented from Delhivery's official B2C API docs; **enabled only when credentials are configured**; **not yet verified against a live/staging Delhivery account** | Serviceability, booking (AWB), cancellation, tracking sync, label PDF, pickup request, Scan Push webhook |
 
+Delhivery is the shop's chosen courier (the owner's decision, 2 Dec 2026): once it is configured, the
+admin's "Create shipment" form starts with it (`preferredShippingProvider`); Manual stays one click away
+for other couriers (the owner's backups: Shiprocket's free plan and India Post Speed Post).
+
 > ⚠️ **Pending integration verification.** No Delhivery API credentials were available during
 > development, so the Delhivery adapter has been exercised only with unit tests that simulate the
 > documented responses. Before using it in production, run the checklist at the end of this page

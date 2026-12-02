@@ -48,7 +48,7 @@ export default async function ContactPage() {
                 </span>
                 <span className="flex min-w-0 flex-col">
                   <span className="text-sm text-muted-foreground">{way.label}</span>
-                  <span className="truncate font-medium">{way.value}</span>
+                  <span className="font-medium [overflow-wrap:anywhere]">{way.value}</span>
                 </span>
               </a>
             </li>

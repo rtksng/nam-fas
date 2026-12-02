@@ -11,19 +11,21 @@ import type { PublicImageDto } from "@/modules/catalog/catalog.types";
 const square =
   "flex size-11 items-center justify-center bg-store-surface/90 text-store-ink backdrop-blur-sm transition-colors hover:bg-store-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-store-maroon";
 
-/** Full-screen photos: arrows, the keyboard (← →) and a counter. */
+/** Full-screen photos: arrows, the keyboard (← →) and a counter. Closing puts focus back on the photo it opened from. */
 function PhotoViewer({
   name,
   photos,
   index,
   onIndex,
   onClose,
+  returnFocus,
 }: {
   name: string;
   photos: PublicImageDto[];
   index: number | null;
   onIndex: (index: number) => void;
   onClose: () => void;
+  returnFocus: React.RefObject<HTMLElement | null>;
 }) {
   const current = index === null ? null : photos[index];
   const move = (step: number) => {
@@ -34,6 +36,11 @@ function PhotoViewer({
       <DialogContent
         showCloseButton={false}
         className="store-root h-[100svh] max-h-none w-screen max-w-none rounded-none border-0 bg-store-paper p-0 sm:max-w-none"
+        onCloseAutoFocus={(event) => {
+          // Opened by a photo, not by a dialog trigger: give the keyboard back to that photo.
+          event.preventDefault();
+          returnFocus.current?.focus();
+        }}
         onKeyDown={(event) => {
           if (event.key === "ArrowRight") move(1);
           if (event.key === "ArrowLeft") move(-1);
@@ -67,7 +74,7 @@ function PhotoViewer({
             <button type="button" onClick={() => move(-1)} className={square} aria-label="Previous photo">
               <ArrowLeft className="size-4" aria-hidden="true" />
             </button>
-            <p className="min-w-16 text-center text-xs text-store-ink tabular-nums">
+            <p className="flex h-11 min-w-16 items-center justify-center bg-store-surface/90 px-3 text-xs text-store-ink tabular-nums backdrop-blur-sm">
               {(index ?? 0) + 1} / {photos.length}
             </p>
             <button type="button" onClick={() => move(1)} className={square} aria-label="Next photo">
@@ -88,6 +95,12 @@ export function ProductGallery({ name, photos }: { name: string; photos: PublicI
   const [current, setCurrent] = React.useState(0);
   const [viewing, setViewing] = React.useState<number | null>(null);
   const [slide, setSlide] = React.useState(0);
+  /** The photo the full-screen view was opened from. */
+  const opener = React.useRef<HTMLElement | null>(null);
+  const view = (index: number, from: HTMLElement) => {
+    opener.current = from;
+    setViewing(index);
+  };
 
   if (photos.length === 0) {
     return (
@@ -114,7 +127,7 @@ export function ProductGallery({ name, photos }: { name: string; photos: PublicI
             <li key={photo.url} className="w-full shrink-0 snap-center sm:w-[64%]">
               <button
                 type="button"
-                onClick={() => setViewing(index)}
+                onClick={(event) => view(index, event.currentTarget)}
                 className="relative block aspect-[2/3] w-full bg-store-paper-deep"
                 aria-label={`Open photo ${index + 1} of ${photos.length}`}
               >
@@ -166,7 +179,7 @@ export function ProductGallery({ name, photos }: { name: string; photos: PublicI
         <div className="relative">
           <button
             type="button"
-            onClick={() => setViewing(current)}
+            onClick={(event) => view(current, event.currentTarget)}
             className="group relative block aspect-[2/3] w-full cursor-zoom-in overflow-hidden bg-store-paper-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-store-maroon"
             aria-label={`Open photo ${current + 1} of ${photos.length} full screen`}
           >
@@ -201,7 +214,14 @@ export function ProductGallery({ name, photos }: { name: string; photos: PublicI
           ) : null}
         </div>
       </div>
-      <PhotoViewer name={name} photos={photos} index={viewing} onIndex={setViewing} onClose={() => setViewing(null)} />
+      <PhotoViewer
+        name={name}
+        photos={photos}
+        index={viewing}
+        onIndex={setViewing}
+        onClose={() => setViewing(null)}
+        returnFocus={opener}
+      />
     </div>
   );
 }

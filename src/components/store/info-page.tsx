@@ -33,7 +33,7 @@ export function InfoSection({ title, children }: { title: string; children: Reac
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-2xl">{title}</h2>
-      <div className="flex flex-col gap-3 text-foreground/90 [&_a]:text-primary [&_a]:underline-offset-4 [&_a:hover]:underline [&_li]:ml-5 [&_li]:list-disc [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1.5">
+      <div className="flex flex-col gap-3 text-foreground/90 [&_a]:text-primary [&_a]:underline [&_a]:decoration-primary/40 [&_a]:underline-offset-4 [&_a:hover]:decoration-primary [&_li]:ml-5 [&_li]:list-disc [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1.5">
         {children}
       </div>
     </section>
