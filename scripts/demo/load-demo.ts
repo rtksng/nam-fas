@@ -12,13 +12,15 @@
  * cannot be deleted (orders may refer to them), so removing the demo archives them: they leave the
  * website and the admin's lists, and stay under "Archived".
  *
- * Photos are read from .local/demo-photos/out (made by .local/demo/generate-photos.mjs):
- * <sku>-1.png (a model wearing it), <sku>-2.png (a close-up), <sku>-<colour>-1.png (another colour),
- * hero-1..3-1.png and premium-1-1.png (banners). A saree without photos gets plain coloured cards.
+ * Photos: <sku>-1 (a model wearing it), <sku>-2 (a close-up), <sku>-<colour>-1 (another colour),
+ * hero-1..3-1 and premium-1-1 (banners). The originals made on this computer win when they are there
+ * (.local/demo-photos/studio and out, made by .local/demo/generate-photos.mjs); otherwise the compressed
+ * copies kept in the repository (scripts/demo/photos, made by export-photos.mjs), so a fresh clone loads
+ * the same demo. A saree without photos gets plain coloured cards.
  *
  * Run with: tsx --conditions=react-server --env-file-if-exists=.env scripts/demo/load-demo.ts
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import sharp from "sharp";
@@ -49,6 +51,7 @@ import {
   DEMO_SKU_PREFIX,
   SAREES,
 } from "./catalogue.mjs";
+import { KEPT_PHOTOS_DIR } from "./photos.mjs";
 
 const ctx: ServiceContext = { adminId: null, requestId: "demo-catalogue" };
 const ROOT = process.cwd();
@@ -92,12 +95,17 @@ const BANNERS = [
 /** The model photos again on the shop's one studio backdrop (generate-photos.mjs --restyle), when made. */
 const STUDIO = path.join(ROOT, ".local/demo-photos/studio");
 
-/** A photo by name: the studio version of a model photo when there is one, else the original. */
+/**
+ * A photo by name: on this computer, the studio version of a model photo when there is one, else the
+ * original; on any other, the compressed copy kept in the repository.
+ */
 function photoPath(name: string): string | null {
   const studio = path.join(STUDIO, `${name}.png`);
   if (name.endsWith("-1") && existsSync(studio)) return studio;
   const file = path.join(PHOTOS, `${name}.png`);
-  return existsSync(file) ? file : null;
+  if (existsSync(file)) return file;
+  const kept = path.join(KEPT_PHOTOS_DIR, `${name}.webp`);
+  return existsSync(kept) ? kept : null;
 }
 
 /** A stand-in photo when a saree has none yet: its colour with a woven-looking stripe and a gold border. */
@@ -173,7 +181,14 @@ async function attachPhotos(
 // ───────────── Loading ─────────────
 
 /** Category photos this loader set, per database (so a later photo refresh may replace them, and only them). */
-const CATEGORY_PHOTOS_FILE = path.join(ROOT, ".local/demo/category-photos.json");
+const NOTES_DIR = path.join(ROOT, ".local/demo");
+const CATEGORY_PHOTOS_FILE = path.join(NOTES_DIR, "category-photos.json");
+
+/** The loader's own notes (git-ignored). The folder may not exist yet on a fresh clone. */
+function writeNote(file: string, data: unknown): void {
+  mkdirSync(NOTES_DIR, { recursive: true });
+  writeFileSync(file, JSON.stringify(data, null, 2));
+}
 
 function categoryPhotoLog(): Record<string, string[]> {
   return existsSync(CATEGORY_PHOTOS_FILE)
@@ -185,7 +200,7 @@ function rememberCategoryPhoto(key: string): void {
   const log = categoryPhotoLog();
   const database = databaseLabel();
   log[database] = [...(log[database] ?? []), key];
-  writeFileSync(CATEGORY_PHOTOS_FILE, JSON.stringify(log, null, 2));
+  writeNote(CATEGORY_PHOTOS_FILE, log);
 }
 
 function databaseLabel(): string {
@@ -511,10 +526,7 @@ async function main(): Promise<void> {
   console.log(
     `${withPhotos} of ${sarees.length} sarees have real photos${withPhotos < sarees.length ? " (the rest show coloured cards until pnpm demo:load --refresh-photos)" : ""}.`,
   );
-  writeFileSync(
-    path.join(ROOT, ".local/demo/last-load.json"),
-    JSON.stringify({ at: now.toISOString(), database: where, added, banners }, null, 2),
-  );
+  writeNote(path.join(NOTES_DIR, "last-load.json"), { at: now.toISOString(), database: where, added, banners });
 }
 
 main()

@@ -978,10 +978,18 @@ nothing that reads as a copy of theirs or as a template. The Libas-like version 
 - **The photos** were made with OpenAI Codex (the desktop app's own `codex`, signed in with your ChatGPT
   plan: no API key, no extra charge) by `.local/demo/generate-photos.mjs`: for each saree a model wearing
   it and a matching close-up of its weave, plus each extra colour and the 4 banners; the loader adds two
-  closer crops, so most sarees show 4 photos. They are in `.local/demo-photos/out/` and the studio
-  versions in `.local/demo-photos/studio/` (not committed: about 600 MB). The script picks up where it
-  stopped if your plan's usage limit interrupts it. `pnpm demo:load -- --replace-photos` puts the current
-  photos on every demo saree again.
+  closer crops, so most sarees show 4 photos. The originals are in `.local/demo-photos/out/` and the
+  studio versions in `.local/demo-photos/studio/` (not committed: about 540 MB). The script picks up where
+  it stopped if your plan's usage limit interrupts it. `pnpm demo:load -- --replace-photos` puts the
+  current photos on every demo saree again.
+- **The demo on another computer (2 Dec 2026):** the 141 photos the demo uses are also kept in the
+  repository, compressed (`scripts/demo/photos/`, WebP at full size, 38 MB). The loader uses the
+  originals when this computer has them, otherwise those copies, so after a pull the usual setup
+  (operations.md, Local development) and `pnpm demo:load` show the same shop with every photo, banner and
+  collection cover; checked by loading a blank database with the originals moved aside. After making new
+  photos, run `node scripts/demo/export-photos.mjs` (and commit). `tests/unit/demo-photos.test.ts` keeps
+  the copies complete. Your own sarees, edits and orders are in your database, never on GitHub: to move
+  them, use a backup (`pnpm db:backup -- --plain`, then `pnpm db:restore`) and copy the `storage` folder.
 - **Tests:** new `tests/unit/home-banners.test.ts` and `tests/integration/home-banners.test.ts` (add, edit
   with the old picture deleted, delete, order, the limit of 8, only shown banners on the website, links
   only to the shop: the database refuses others too); several values per filter, the hover photo, NEW and

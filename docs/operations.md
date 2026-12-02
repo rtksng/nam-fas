@@ -14,6 +14,7 @@ cp .env.example .env      # only if you are NOT using db:local:init; then fill i
 pnpm db:deploy            # apply migrations (as the table owner) and the app user's rights
 pnpm db:seed              # business settings + standard saree categories (idempotent)
 pnpm admin:init           # create the single administrator (prompts; password is hidden)
+pnpm demo:load            # optional: the 60-saree demo with its photos (for trying the shop, never the live one)
 pnpm dev                  # http://localhost:3000: the shop; the admin is at /admin
 ```
 
@@ -312,7 +313,9 @@ The shop's pages (storefront step 8) are served by the shop app (or by the one a
   in **Home page banners** (landscape, about 2400 × 1600 pixels, the subject in the right half: the
   title shows beside the photo, which is cropped to fit each screen). Without banners the home page starts with a short welcome (`src/app/(store)/page.tsx`).
 - **The demo catalogue** (`pnpm demo:load`, 60 sarees with SKUs DEMO-…) is only for trying the website
-  out: never load it on the live shop. `pnpm demo:remove` takes it off a test copy.
+  out: never load it on the live shop. `pnpm demo:remove` takes it off a test copy. Its photos are kept in
+  the repository (`scripts/demo/photos`), so it works on any computer after the setup above; refresh them
+  with `node scripts/demo/export-photos.mjs` after making new ones.
 - Fill in the phone, WhatsApp number and email in Settings → Business profile: the footer, contact page and "ask us on
   WhatsApp" links use them.
 
