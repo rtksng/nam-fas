@@ -1,0 +1,14 @@
+onlyBuiltDependencies:
+  - "@prisma/engines"
+  - prisma
+  - sharp
+  - esbuild
+  - unrs-resolver
+  - "@tailwindcss/oxide"
+
+# Security fixes pinned below what a dependency asks for (re-check on each upgrade; drop once the
+# dependency itself moves on):
+# - effect: ReDoS in Schema.TemplateLiteral (GHSA-7589-6fvf-x4pw), patched in 3.22.1. Prisma's CLI pins
+#   3.20.0 for reading prisma.config.ts (never untrusted input), so the risk was low; same major version.
+overrides:
+  effect: 3.22.1

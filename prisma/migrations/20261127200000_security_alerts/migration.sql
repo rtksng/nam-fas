@@ -1,0 +1,3 @@
+-- AlterEnum
+ALTER TYPE "EmailType" ADD VALUE 'SECURITY_ALERT';
+

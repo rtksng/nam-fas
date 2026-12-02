@@ -1,0 +1,14 @@
+.next
+node_modules
+src/generated
+prisma/migrations
+.local
+storage
+playwright-report
+test-results
+coverage
+pnpm-lock.yaml
+project.md
+
+# Hand-formatted documentation (Prettier would pad wide tables)
+*.md

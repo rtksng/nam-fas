@@ -1,0 +1,18 @@
+# Cloudflare Tunnel (free; cloudflared is open source): the server keeps no web port open to the
+# internet. cloudflared connects out to Cloudflare and brings each visitor in, already filtered by
+# Cloudflare (and, for the admin, by Cloudflare Access). See docs/launch.md, step 4.
+# Create the tunnel with `cloudflared tunnel create saree` and copy its id below; save this file as
+# /etc/cloudflared/config.yml and run `sudo cloudflared service install`.
+
+tunnel: <TUNNEL-ID>
+credentials-file: /etc/cloudflared/<TUNNEL-ID>.json
+
+ingress:
+  # The website and its webhooks (Razorpay, the courier) reach the shop app.
+  - hostname: www.<domain>
+    service: http://127.0.0.1:3001
+  # The admin: protect this hostname with a Cloudflare Access application BEFORE routing it.
+  - hostname: admin.<domain>
+    service: http://127.0.0.1:3002
+  # Anything else: nothing.
+  - service: http_status:404

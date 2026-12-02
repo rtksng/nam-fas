@@ -1,0 +1,58 @@
+# The shop app (the website). Install: sudo cp saree-shop.service /etc/systemd/system/ &&
+# sudo systemctl daemon-reload && sudo systemctl enable --now saree-shop
+# It listens on the loopback only: Cloudflare Tunnel is the only way in. deploy/README.md has the whole
+# setup (the users, folders and settings files this expects).
+
+[Unit]
+Description=Saree shop: the website (shop app)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Its own user, not the admin app's: it cannot read the admin app's settings or see its process. The
+# "saree" group lets it read the code (and the product photos the admin app saves).
+User=saree-shop
+Group=saree-shop
+SupplementaryGroups=saree
+WorkingDirectory=/srv/saree/app
+# Read by systemd (as root) before the app starts: the file stays root-only (mode 600).
+EnvironmentFile=/etc/saree/shop.env
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3001
+Restart=on-failure
+RestartSec=5
+
+# Hardening: a bug in the website cannot change the system, the code or other users' files.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+# Only this app's processes are visible to it (not the admin app's, nor their environment).
+ProtectProc=invisible
+# The image optimiser's cache: this app's own folder (/var/cache/saree-shop), seen where Next.js looks.
+CacheDirectory=saree-shop
+CacheDirectoryMode=0700
+BindPaths=/var/cache/saree-shop:/srv/saree/app/.next/cache
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=true
+RemoveIPC=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+UMask=0027
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

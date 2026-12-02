@@ -1,0 +1,60 @@
+# The admin app (and every background job: emails, payments, webhooks, order requests, invoices).
+# Run exactly one. Install: sudo cp saree-admin.service /etc/systemd/system/ &&
+# sudo systemctl daemon-reload && sudo systemctl enable --now saree-admin
+# It listens on the loopback only: Cloudflare Tunnel + Cloudflare Access is the only way in.
+# deploy/README.md has the whole setup (the users, folders and settings files this expects).
+
+[Unit]
+Description=Saree shop: the admin app and background jobs
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Its own user, not the shop app's: the shop app cannot read these settings or see this process. The
+# "saree" group lets it read the code; the product photos it saves can be read by the shop app.
+User=saree-admin
+Group=saree-admin
+SupplementaryGroups=saree
+WorkingDirectory=/srv/saree/app
+# Read by systemd (as root) before the app starts: the file stays root-only (mode 600).
+EnvironmentFile=/etc/saree/admin.env
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3002
+Restart=on-failure
+RestartSec=5
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+# Only this app's processes are visible to it.
+ProtectProc=invisible
+# The image optimiser's cache: this app's own folder (/var/cache/saree-admin), seen where Next.js looks.
+CacheDirectory=saree-admin
+CacheDirectoryMode=0700
+BindPaths=/var/cache/saree-admin:/srv/saree/app/.next/cache
+# The uploaded images (local storage).
+ReadWritePaths=/srv/saree/storage
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=true
+RemoveIPC=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+UMask=0027
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
