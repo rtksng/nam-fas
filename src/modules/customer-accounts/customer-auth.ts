@@ -123,7 +123,7 @@ async function limitCodes(email: string, ip: string | null, minuteApart: boolean
 }
 
 function codesUnavailable(): APIError {
-  logger.error("a customer code cannot be queued: email is not set up (SMTP_HOST, EMAIL_FROM)");
+  logger.error("a customer code cannot be queued: email is not set up (EMAIL_FROM, and SMTP_HOST or EMAIL_PROVIDER)");
   return new APIError("SERVICE_UNAVAILABLE", {
     message: "Sign-in codes cannot be sent right now. Please try again later.",
   });

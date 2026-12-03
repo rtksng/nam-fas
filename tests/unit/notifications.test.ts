@@ -1,6 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { describeSmtpError, EmailSendError, isLoopbackHost } from "@/lib/email/mailer";
+import {
+  BREVO_API_URL,
+  createBrevoTransport,
+  describeBrevoError,
+  describeSmtpError,
+  EmailSendError,
+  isLoopbackHost,
+  parseMailbox,
+} from "@/lib/email/mailer";
 import {
   emailDedupeKey,
   isEmailTypeEnabled,
@@ -206,5 +214,90 @@ describe("mail server errors", () => {
     ]) {
       expect(isLoopbackHost(host), host).toBe(false);
     }
+  });
+});
+
+describe("Brevo (email over HTTPS, where outgoing SMTP is blocked)", () => {
+  it("reads a sender written with or without a name", () => {
+    expect(parseMailbox("Nam Fas <shop@example.com>")).toEqual({ name: "Nam Fas", email: "shop@example.com" });
+    expect(parseMailbox('"Nam Fas" <shop@example.com>')).toEqual({ name: "Nam Fas", email: "shop@example.com" });
+    expect(parseMailbox("<shop@example.com>")).toEqual({ email: "shop@example.com" });
+    expect(parseMailbox(" shop@example.com ")).toEqual({ email: "shop@example.com" });
+  });
+
+  it("posts the email to Brevo's API with the key in its header, attachments in base64", async () => {
+    const fetchImpl = vi.fn(
+      async () => new Response(JSON.stringify({ messageId: "<abc@smtp-relay.brevo>" }), { status: 201 }),
+    );
+    const transport = createBrevoTransport({
+      apiKey: "xkeysib-test",
+      from: "Nam Fas <shop@example.com>",
+      replyTo: "help@example.com",
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    const info = await transport.send({
+      to: "customer@example.com",
+      subject: "Your code",
+      html: "<p>123456</p>",
+      text: "123456",
+      attachments: [
+        { filename: "invoice.pdf", content: new TextEncoder().encode("%PDF-1"), contentType: "application/pdf" },
+      ],
+    });
+    expect(info).toEqual({ messageId: "<abc@smtp-relay.brevo>" });
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(BREVO_API_URL);
+    expect(init.method).toBe("POST");
+    expect((init.headers as Record<string, string>)["api-key"]).toBe("xkeysib-test");
+    expect(JSON.parse(String(init.body))).toEqual({
+      sender: { name: "Nam Fas", email: "shop@example.com" },
+      to: [{ email: "customer@example.com" }],
+      subject: "Your code",
+      htmlContent: "<p>123456</p>",
+      textContent: "123456",
+      replyTo: { email: "help@example.com" },
+      attachment: [{ name: "invoice.pdf", content: Buffer.from("%PDF-1").toString("base64") }],
+    });
+    expect(transport.describe()).toEqual({ from: "Nam Fas <shop@example.com>", host: "Brevo (api.brevo.com)" });
+  });
+
+  it("explains a refused request, and retries only what can pass later", async () => {
+    expect(describeBrevoError(401, '{"code":"unauthorized","message":"Key not found"}')).toMatchObject({
+      permanent: false,
+    });
+    expect(describeBrevoError(401, "").message).toContain("BREVO_API_KEY");
+    expect(describeBrevoError(402, "")).toMatchObject({ permanent: false });
+    expect(describeBrevoError(429, "")).toMatchObject({ permanent: false });
+    expect(describeBrevoError(503, "")).toMatchObject({ permanent: false });
+    const sender = describeBrevoError(400, '{"code":"invalid_parameter","message":"Sender is invalid / inactive"}');
+    expect(sender).toMatchObject({ permanent: false });
+    expect(sender.message).toContain("Senders");
+    expect(describeBrevoError(400, '{"code":"invalid_parameter","message":"email is not valid in to"}')).toMatchObject({
+      permanent: true,
+    });
+    expect(describeBrevoError(400, "not json")).toMatchObject({
+      permanent: true,
+      message: "Brevo did not accept the email (HTTP 400).",
+    });
+
+    const offline = createBrevoTransport({
+      apiKey: "k",
+      from: "shop@example.com",
+      fetchImpl: (async () => {
+        throw new TypeError("fetch failed");
+      }) as unknown as typeof fetch,
+    });
+    await expect(offline.send({ to: "a@example.com", subject: "s", html: "h", text: "t" })).rejects.toMatchObject({
+      name: "EmailSendError",
+      permanent: false,
+    });
+    const refused = createBrevoTransport({
+      apiKey: "k",
+      from: "shop@example.com",
+      fetchImpl: (async () => new Response('{"message":"Key not found"}', { status: 401 })) as unknown as typeof fetch,
+    });
+    await expect(refused.send({ to: "a@example.com", subject: "s", html: "h", text: "t" })).rejects.toThrow(
+      /BREVO_API_KEY/,
+    );
   });
 });

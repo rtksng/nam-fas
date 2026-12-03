@@ -168,7 +168,7 @@ export interface EmailTypeSetting {
 }
 
 export interface EmailSettingsDto {
-  /** SMTP is set up on the server (EMAIL_FROM + SMTP_HOST). */
+  /** Email is set up on the server (EMAIL_FROM, and SMTP_HOST or Brevo's API key). */
   configured: boolean;
   sender: { from: string; host: string } | null;
   /** Where customer replies go. */
