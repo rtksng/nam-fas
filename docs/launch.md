@@ -4,6 +4,9 @@ Everything to do, in order, to open the shop to customers. Most steps are for yo
 need accounts in your name. The server steps are for whoever runs your server, in
 [deploy/README.md](../deploy/README.md). Every tool here is free (or the free plan of a service).
 
+> **The live setup runs on Railway** (since 3 Dec 2026): [production-checklist.md](production-checklist.md)
+> says where it stands and what is left, step by step.
+
 Tick each box. Nothing in step 9 should be skipped: it is where the real payment windows are tried.
 
 ## 0. The accounts you need (in your own name)
