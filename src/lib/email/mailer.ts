@@ -2,13 +2,12 @@ import "server-only";
 
 import { createTransport } from "nodemailer";
 
-import { getEnv, isEmailSetUp } from "@/config/env";
+import { getEnv, isSmtpConfigured } from "@/config/env";
 
 /**
- * Outgoing email: through SMTP (Nodemailer), or through Brevo's HTTPS API where the host blocks
- * outgoing SMTP (EMAIL_PROVIDER="brevo"; Railway's Hobby plan does). One transport per server process;
- * the SMTP one is pooled, keeping a few connections open so sending does not pay a TLS handshake per
- * email. Nothing here knows about orders: see `@/modules/notifications` for what is sent and when.
+ * Outgoing email through SMTP (Nodemailer). One pooled transport per server process keeps a few SMTP
+ * connections open and reuses them, so sending does not pay a TLS handshake per email. Nothing here
+ * knows about orders: see `@/modules/notifications` for what is sent and when.
  */
 
 export interface EmailAttachment {
@@ -147,146 +146,21 @@ function createSmtpTransport(): EmailTransport {
   };
 }
 
-/** Brevo's transactional email endpoint (https://developers.brevo.com/reference/send-transac-email). */
-export const BREVO_API_URL = "https://api.brevo.com/v3/smtp/email";
-const BREVO_TIMEOUT_MS = 30_000;
-
-/** `Shop name <shop@example.com>` or `shop@example.com` as Brevo's `{ name, email }`. */
-export function parseMailbox(value: string): { email: string; name?: string } {
-  const match = /^\s*"?([^"<]*?)"?\s*<\s*([^<>\s]+)\s*>\s*$/.exec(value);
-  if (!match) return { email: value.trim() };
-  const name = match[1]!.trim();
-  return name ? { name, email: match[2]! } : { email: match[2]! };
-}
-
-/** Plain-language reason for a request Brevo refused (stored on the email and shown to the admin). */
-export function describeBrevoError(status: number, body: string): EmailSendError {
-  let said = "";
-  try {
-    const parsed = JSON.parse(body) as { message?: unknown };
-    if (typeof parsed.message === "string") said = parsed.message.replace(/\s+/g, " ").trim().slice(0, 200);
-  } catch {
-    // Not JSON: nothing more to say than the status.
-  }
-  if (status === 401 || status === 403) {
-    return new EmailSendError(
-      "Brevo refused the API key. Check BREVO_API_KEY (Brevo → SMTP & API → API keys) and that the key is active.",
-      false,
-    );
-  }
-  if (status === 402) {
-    return new EmailSendError(
-      "Brevo has no sending credits left (the free plan sends 300 emails a day). The email will be tried again.",
-      false,
-    );
-  }
-  if (status === 429) {
-    return new EmailSendError("Brevo is limiting how fast emails go out. The email will be tried again.", false);
-  }
-  if (status >= 500) {
-    return new EmailSendError("Brevo had a problem and did not take the email. It will be tried again.", false);
-  }
-  if (/sender/i.test(said)) {
-    return new EmailSendError(
-      `Brevo does not accept the sender: add EMAIL_FROM's address as a sender in Brevo (Senders) and confirm it. Brevo said: ${said}`,
-      false,
-    );
-  }
-  if (/(email|recipient).*(invalid|not valid)|(invalid|not valid).*(email|recipient)/i.test(said)) {
-    return new EmailSendError("Brevo refused this email address. Check that it is spelled correctly.", true);
-  }
-  // Any other 4xx: the same request would be refused again.
-  return new EmailSendError(said || `Brevo did not accept the email (HTTP ${status}).`, status >= 400 && status < 500);
-}
-
-export interface BrevoTransportOptions {
-  apiKey: string;
-  /** EMAIL_FROM: a sender confirmed in Brevo (on your own domain once it is authenticated there). */
-  from: string;
-  replyTo?: string | null;
-  /** Tests pass a fake; otherwise the platform's fetch. */
-  fetchImpl?: typeof fetch;
-}
-
-/** Sends through Brevo's HTTPS API: no SMTP port is needed, only an outgoing HTTPS connection. */
-export function createBrevoTransport(options: BrevoTransportOptions): EmailTransport {
-  const sender = parseMailbox(options.from);
-  const post = options.fetchImpl ?? fetch;
-  return {
-    async send(email) {
-      const replyTo = email.replyTo ?? options.replyTo ?? null;
-      const payload = {
-        sender,
-        to: [{ email: email.to }],
-        subject: email.subject,
-        htmlContent: email.html,
-        textContent: email.text,
-        ...(replyTo ? { replyTo: parseMailbox(replyTo) } : {}),
-        ...(email.attachments?.length
-          ? {
-              attachment: email.attachments.map((attachment) => ({
-                name: attachment.filename,
-                content: Buffer.from(attachment.content).toString("base64"),
-              })),
-            }
-          : {}),
-      };
-      let response: Response;
-      try {
-        response = await post(BREVO_API_URL, {
-          method: "POST",
-          headers: { "api-key": options.apiKey, "content-type": "application/json", accept: "application/json" },
-          body: JSON.stringify(payload),
-          signal: AbortSignal.timeout(BREVO_TIMEOUT_MS),
-        });
-      } catch (error) {
-        throw new EmailSendError(
-          "Could not reach Brevo. The email will be tried again; if this keeps happening, check the server's internet connection.",
-          false,
-          { cause: error },
-        );
-      }
-      const body = await response.text().catch(() => "");
-      if (!response.ok) throw describeBrevoError(response.status, body);
-      let messageId = "";
-      try {
-        const parsed = JSON.parse(body) as { messageId?: unknown };
-        if (typeof parsed.messageId === "string") messageId = parsed.messageId;
-      } catch {
-        // An empty or non-JSON answer to a successful send: the email still went.
-      }
-      return { messageId };
-    },
-    describe: () => ({ from: options.from, host: "Brevo (api.brevo.com)" }),
-  };
-}
-
 const state = globalThis as unknown as {
   __emailTransport?: EmailTransport | null;
   __emailTestTransport?: EmailTransport | null;
 };
 
-/** True when emails can be sent or queued (email set up, or a test transport is plugged in). */
+/** True when emails can be sent (SMTP configured, or a test transport is plugged in). */
 export function isEmailConfigured(): boolean {
-  return Boolean(state.__emailTestTransport) || isEmailSetUp();
+  return Boolean(state.__emailTestTransport) || isSmtpConfigured();
 }
 
-/** The process-wide transport (created on first use), or null when this app cannot send. */
+/** The process-wide transport (created on first use), or null when email is not set up. */
 export function getEmailTransport(): EmailTransport | null {
   if (state.__emailTestTransport) return state.__emailTestTransport;
-  const env = getEnv();
-  if (!isEmailSetUp(env)) return null;
-  if (env.EMAIL_PROVIDER === "brevo") {
-    // The shop app only queues emails for the admin app, and never holds the Brevo key.
-    if (!env.BREVO_API_KEY) return null;
-    state.__emailTransport ??= createBrevoTransport({
-      apiKey: env.BREVO_API_KEY,
-      from: env.EMAIL_FROM!,
-      replyTo: env.EMAIL_REPLY_TO,
-    });
-  } else {
-    state.__emailTransport ??= createSmtpTransport();
-  }
+  if (!isSmtpConfigured()) return null;
+  state.__emailTransport ??= createSmtpTransport();
   return state.__emailTransport;
 }
 

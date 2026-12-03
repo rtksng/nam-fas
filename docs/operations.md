@@ -391,13 +391,6 @@ environment; then restart the app and use **Customer emails → Send test email*
   provider. ZeptoMail: `SMTP_HOST="smtp.zeptomail.in"`, `SMTP_PORT="587"`, `SMTP_USER="emailapikey"`,
   `SMTP_PASSWORD` = the send-mail token, `EMAIL_FROM` = an address on the verified domain. Add the SPF,
   DKIM and DMARC DNS records the provider gives you, or emails land in spam.
-- **Brevo, where outgoing SMTP is blocked** (Railway's Hobby plan blocks it; so do some other hosts):
-  Brevo sends over HTTPS instead (free for 300 emails a day). Make a free Brevo account, add the sender
-  address under **Senders** and confirm it, and make an API key (**SMTP & API → API keys**). The admin
-  app gets `EMAIL_PROVIDER="brevo"`, `BREVO_API_KEY` and `EMAIL_FROM`; the shop app gets
-  `EMAIL_PROVIDER="brevo"` and `EMAIL_FROM` only (it refuses the key: it only queues emails). Until
-  your own domain is authenticated in Brevo, Brevo shows its own address as the sender and some emails
-  may land in spam; once the domain's DNS records are added there, emails come from your address.
 - **Replies** go to `EMAIL_REPLY_TO`, else the business email in Settings.
 - **Always encrypted:** port 465 (`SMTP_SECURE`) encrypts from the start; on 587 the mail server must
   switch to encryption (STARTTLS) or nothing is sent, so the password and the sign-in codes never cross

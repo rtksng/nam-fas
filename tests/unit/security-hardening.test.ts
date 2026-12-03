@@ -198,7 +198,6 @@ describe("production environment checks", () => {
     AUTH_URL: undefined,
     ADMIN_TOTP_KEY: undefined,
     SMTP_PASSWORD: undefined,
-    BREVO_API_KEY: undefined,
     DELHIVERY_API_TOKEN: undefined,
     MIGRATION_DATABASE_URL: undefined,
     BETTER_AUTH_SECRET: "c".repeat(64),
@@ -274,7 +273,6 @@ describe("production environment checks", () => {
       AUTH_SECRET: "x".repeat(64),
       ADMIN_TOTP_KEY: Buffer.alloc(32, 7).toString("base64url"),
       SMTP_PASSWORD: "an-app-password",
-      BREVO_API_KEY: "xkeysib-a-brevo-key",
       DELHIVERY_API_TOKEN: "a-delhivery-token",
       MIGRATION_DATABASE_URL: "postgresql://saree_owner:x@db.internal:5432/saree",
       S3_ACCESS_KEY_ID: "AKIAEXAMPLE",
@@ -286,23 +284,6 @@ describe("production environment checks", () => {
         new RegExp(`${key}: ${key} belongs to the admin app only`),
       );
     }
-  });
-
-  it("sends through Brevo from the admin app with its key, while the shop app only needs the sender", async () => {
-    expect(await envProblems({ EMAIL_PROVIDER: "brevo", EMAIL_FROM: "Shop <shop@example.com>" })).toMatch(
-      /BREVO_API_KEY: BREVO_API_KEY is needed with EMAIL_PROVIDER="brevo"/,
-    );
-    expect(
-      await envProblems({
-        EMAIL_PROVIDER: "brevo",
-        BREVO_API_KEY: "xkeysib-key",
-        EMAIL_FROM: "Shop <shop@example.com>",
-      }),
-    ).toBe("");
-    expect(await envProblems({ EMAIL_PROVIDER: "mailgun" })).toMatch(/EMAIL_PROVIDER/);
-    expect(await envProblems({ ...store, EMAIL_PROVIDER: "brevo", EMAIL_FROM: "Shop <shop@example.com>" })).toBe("");
-    const { isEmailSetUp, getEnv } = await import("@/config/env");
-    expect(isEmailSetUp(getEnv())).toBe(true);
   });
 
   it("lets the shop app take online payments with Razorpay's key id and webhook secret alone", async () => {

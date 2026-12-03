@@ -117,14 +117,6 @@ const envSchema = z
     EMAIL_REPLY_TO: optionalString,
     /** How often the background sender retries failed emails and picks up any it missed. */
     EMAIL_RETRY_INTERVAL_SECONDS: z.coerce.number().int().min(5).max(3600).default(30),
-    /**
-     * How the admin app sends: "smtp" (default, the SMTP_* settings) or "brevo" (Brevo's HTTPS API, for
-     * hosts that block outgoing SMTP, such as Railway's Hobby plan). With "brevo" the admin app needs
-     * BREVO_API_KEY and EMAIL_FROM; the shop app, which only queues emails, needs EMAIL_FROM alone.
-     */
-    EMAIL_PROVIDER: z.enum(["smtp", "brevo"]).default("smtp"),
-    /** Brevo's API key (Brevo → SMTP & API → API keys). The admin app only: the shop app refuses it. */
-    BREVO_API_KEY: optionalString,
 
     /**
      * Razorpay (online payments): the API key id and secret from the Razorpay Dashboard (Account &
@@ -193,13 +185,6 @@ const envSchema = z
         code: "custom",
         path: ["AUTH_SECRET"],
         message: "AUTH_SECRET is required wherever the admin runs (at least 32 characters)",
-      });
-    }
-    if (env.EMAIL_PROVIDER === "brevo" && env.APP_SURFACE !== "store" && !env.BREVO_API_KEY) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["BREVO_API_KEY"],
-        message: 'BREVO_API_KEY is needed with EMAIL_PROVIDER="brevo" (the admin app sends the emails through it)',
       });
     }
     if (env.TURNSTILE_SECRET_KEY && !env.TURNSTILE_SITE_KEY) {
@@ -278,7 +263,6 @@ const ADMIN_ONLY_SECRETS = [
   "AUTH_SECRET",
   "ADMIN_TOTP_KEY",
   "SMTP_PASSWORD",
-  "BREVO_API_KEY",
   // Razorpay's API key secret can refund money and read every payment: the shop app needs only the key
   // id (public) and the webhook secret.
   "RAZORPAY_KEY_SECRET",
@@ -434,15 +418,9 @@ export function getEnv(): Env {
   return cached;
 }
 
-/**
- * True when customer emails can be sent: a sender address, and an SMTP server or (EMAIL_PROVIDER
- * "brevo") Brevo's API key. The shop app only queues emails for the admin app to send, so with Brevo
- * it needs just the sender address, and never holds the key.
- */
-export function isEmailSetUp(env: Env = getEnv()): boolean {
-  if (!env.EMAIL_FROM) return false;
-  if (env.EMAIL_PROVIDER === "brevo") return env.APP_SURFACE === "store" || Boolean(env.BREVO_API_KEY);
-  return Boolean(env.SMTP_HOST);
+/** True when customer emails can be sent (an SMTP server and a sender address are set). */
+export function isSmtpConfigured(env: Env = getEnv()): boolean {
+  return Boolean(env.SMTP_HOST && env.EMAIL_FROM);
 }
 
 /** The admin's AUTH_SECRET (sessions, sign-in devices, the development two-step key). */

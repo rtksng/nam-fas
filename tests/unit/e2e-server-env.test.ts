@@ -12,7 +12,6 @@ describe("the e2e server's environment", () => {
       "SMTP_USER",
       "SMTP_PASSWORD",
       "EMAIL_FROM",
-      "BREVO_API_KEY",
       "MIGRATION_DATABASE_URL",
       "BACKUP_DATABASE_URL",
       "STORE_DATABASE_URL",

@@ -61,12 +61,7 @@ export function EmailSetupStatus({ settings }: { settings: UseQueryResult<EmailS
             <code className="rounded bg-amber-100 px-1 break-all">
               SMTP_HOST=&quot;smtp.gmail.com&quot; SMTP_PORT=&quot;465&quot; SMTP_USER=&quot;your Gmail address&quot;
               SMTP_PASSWORD=&quot;the app password&quot; EMAIL_FROM=&quot;Shop name &lt;your Gmail address&gt;&quot;
-            </code>{" "}
-            Where the host blocks outgoing SMTP (Railway&apos;s Hobby plan does), use Brevo instead:{" "}
-            <code className="rounded bg-amber-100 px-1 break-all">
-              EMAIL_PROVIDER=&quot;brevo&quot; BREVO_API_KEY=&quot;your Brevo API key&quot;
-            </code>{" "}
-            with EMAIL_FROM set to a sender confirmed in Brevo.
+            </code>
           </li>
           <li>Restart the app, then press “Send test email”.</li>
         </ol>

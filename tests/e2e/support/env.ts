@@ -60,8 +60,6 @@ export function e2eServerEnv(): Record<string, string> {
     SMTP_USER: "",
     SMTP_PASSWORD: "",
     EMAIL_FROM: "",
-    EMAIL_PROVIDER: "smtp",
-    BREVO_API_KEY: "",
     // Nor the owner's Razorpay keys: the e2e server never talks to Razorpay.
     RAZORPAY_KEY_ID: "",
     RAZORPAY_KEY_SECRET: "",
