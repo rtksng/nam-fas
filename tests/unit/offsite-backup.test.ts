@@ -105,9 +105,9 @@ describe("names in the bucket", () => {
   const at = new Date("2026-11-27T21:05:09.123Z");
 
   it("sort by time, and every backup goes to daily/ while the monthly one also goes to monthly/", () => {
-    expect(backupFileName("saree_dev", at)).toBe("saree-saree_dev-2026-11-27T21-05-09.dump.age");
-    expect(backupFileName("saree_dev", at, { encrypted: false })).toBe("saree-saree_dev-2026-11-27T21-05-09.dump");
-    expect(backupFileName("weird db", at)).toBe("saree-weird_db-2026-11-27T21-05-09.dump.age");
+    expect(backupFileName("saree_dev", at)).toBe("backup-saree_dev-2026-11-27T21-05-09.dump.age");
+    expect(backupFileName("saree_dev", at, { encrypted: false })).toBe("backup-saree_dev-2026-11-27T21-05-09.dump");
+    expect(backupFileName("weird db", at)).toBe("backup-weird_db-2026-11-27T21-05-09.dump.age");
     const config = { ...offsiteConfig(settings(R2))!, prefix: "shop/" };
     expect(plannedUploads(config, "x.dump.age", { monthly: false })).toEqual([
       { kind: "daily", key: "shop/daily/x.dump.age", retainDays: 30 },

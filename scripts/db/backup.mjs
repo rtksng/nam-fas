@@ -8,8 +8,8 @@
  *   pnpm db:backup -- --plain           # without BACKUP_PUBLIC_KEY: an unencrypted copy, on purpose
  *
  * Encrypted when BACKUP_PUBLIC_KEY is set: pg_dump's output is encrypted as it is written, so no
- * unencrypted copy ever reaches the disk (backups/saree-<db>-<UTC time>.dump.age; see backup-keys.mjs).
- * Without a key it refuses to run, unless --plain asks for a plain backups/saree-<db>-<UTC time>.dump
+ * unencrypted copy ever reaches the disk (backups/backup-<db>-<UTC time>.dump.age; see backup-keys.mjs).
+ * Without a key it refuses to run, unless --plain asks for a plain backups/backup-<db>-<UTC time>.dump
  * (a development computer): a server whose key went missing must not quietly write unencrypted dumps.
  *
  * Off-site when the BACKUP_S3_* bucket settings are set too: the encrypted file is copied to the

@@ -601,9 +601,9 @@ The server needs `pg_dump` of the same or a newer major version than PostgreSQL 
 ```bash
 sudo sh -c 'cd /srv/saree/app && set -a && . /etc/saree/backup.env && set +a && \
   runuser -u saree -- node scripts/db/backup.mjs --out /srv/saree/backups'
-# Encrypted backup written: /srv/saree/backups/saree-saree-2026-12-01T21-00-00.dump.age (…)
-# Copied off-site: daily/saree-saree-2026-12-01T21-00-00.dump.age
-# Copied off-site: monthly/saree-saree-2026-12-01T21-00-00.dump.age (this month's long-term copy)
+# Encrypted backup written: /srv/saree/backups/backup-saree-2026-12-01T21-00-00.dump.age (…)
+# Copied off-site: daily/backup-saree-2026-12-01T21-00-00.dump.age
+# Copied off-site: monthly/backup-saree-2026-12-01T21-00-00.dump.age (this month's long-term copy)
 ```
 
 Then run it every night with a systemd timer (21:00 UTC is 02:30 in India):
@@ -646,6 +646,18 @@ systemctl list-timers saree-backup.timer        # when it runs next
 journalctl -u saree-backup -n 30                # what the last runs said
 ```
 
+**On Railway** (no server of your own): a cron service runs the same script every night.
+- A service from the repository with its **Dockerfile path** set to `deploy/railway/backup.Dockerfile`
+  (PostgreSQL 18's `pg_dump` and Node.js; the other services keep Railway's own builder), the **cron
+  schedule** `30 21 * * *` (21:30 UTC, 03:00 in India), restart policy **Never**, and a small **volume**
+  at `/data` (it remembers the month of the last monthly copy; `BACKUP_KEEP_LOCAL=0` keeps no dumps on
+  it).
+- Its variables are the ones above, with `BACKUP_DATABASE_URL` on the private network
+  (`postgres-<name>.railway.internal:5432`), `BACKUP_S3_REGION=auto` and `BACKUP_KEEP_LOCAL=0`. Only
+  this service holds them: never the admin or shop app.
+- Watch patterns `scripts/db/**`, `deploy/railway/**`, `package.json` and `pnpm-lock.yaml`, so other
+  changes don't rebuild it. A run that fails shows as failed in Railway, and the health check emails you.
+
 Without systemd, a cron line does the same:
 `0 21 * * * cd /srv/saree/app && node --env-file=/etc/saree/backup.env scripts/db/backup.mjs --out /srv/saree/backups >> /var/log/saree-backup.log 2>&1`
 in root's crontab (cron uses the server's time zone; the systemd timer is better: the job then runs as
@@ -653,7 +665,7 @@ in root's crontab (cron uses the server's time zone; the systemd timer is better
 
 **What each run does:**
 1. `pg_dump` as `saree_backup`, encrypted as it streams, into
-   `backups/saree-<db>-<UTC time>.dump.age`.
+   `backups/backup-<db>-<UTC time>.dump.age`.
 2. Uploads it to `daily/`. The first successful backup of each month (UTC) goes to `monthly/` as well.
    Each upload carries the file's SHA-256 and MD5, so the bucket refuses a copy damaged on the way.
 3. Keeps the newest 7 encrypted copies on the server (`BACKUP_KEEP_LOCAL`).
@@ -680,13 +692,13 @@ first backup.
    `daily/` → the newest file → **Download**).
 2. Start your local database (`pnpm db:local:start`), then:
    ```powershell
-   pnpm db:backup:check -- C:\Users\<you>\Downloads\saree-saree-2026-12-01T21-00-00.dump.age
+   pnpm db:backup:check -- C:\Users\<you>\Downloads\backup-saree-2026-12-01T21-00-00.dump.age
    ```
    Paste the private key when asked (it isn't shown), or pass `--key-file <file>`. The check restores
    the backup into a separate database (`<your database>_restore_check`), shows what is in it, then
    removes that database again. Your other databases are not touched:
    ```text
-   Checking saree-saree-2026-12-01T21-00-00.dump.age (made 2026-12-01 21:00 UTC)
+   Checking backup-saree-2026-12-01T21-00-00.dump.age (made 2026-12-01 21:00 UTC)
      Opened with the private key; every part passed the integrity check.
      Restored into the check database saree_dev_restore_check.
      It holds 1,204 orders, 873 customers, 152 products, 1,100 invoices.
@@ -708,7 +720,7 @@ pnpm db:backup -- --no-upload        # encrypted, but not copied to the bucket t
 ```
 
 Without a public key, `pnpm db:backup` refuses to run, so a server whose key went missing never writes
-unencrypted dumps quietly. `--plain` writes a plain `backups/saree-<db>-<UTC time>.dump` that only you
+unencrypted dumps quietly. `--plain` writes a plain `backups/backup-<db>-<UTC time>.dump` that only you
 can read: fine for a development computer, never for production. Backup files and their folder are
 created readable by the owner only. A backup never replaces an existing file. `sslmode` and
 `sslrootcert` in the database URL are passed on to `pg_dump` and `pg_restore`. Managed PostgreSQL

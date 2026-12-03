@@ -6,8 +6,8 @@
  * docs/operations.md#off-site-backups.
  *
  * Layout in the bucket (after BACKUP_S3_PREFIX, if set):
- *   daily/saree-<db>-<UTC time>.dump.age     every backup               kept 30 days
- *   monthly/saree-<db>-<UTC time>.dump.age   the first backup each month (UTC)  kept 365 days
+ *   daily/backup-<db>-<UTC time>.dump.age     every backup               kept 30 days
+ *   monthly/backup-<db>-<UTC time>.dump.age   the first backup each month (UTC)  kept 365 days
  */
 import { createReadStream, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -153,11 +153,14 @@ export function healthcheckUrl(read) {
   return value ? webAddress("BACKUP_HEALTHCHECK_URL", value).toString() : null;
 }
 
-/** `saree-<db>-<UTC time>.dump.age` (or `.dump` when not encrypted); sorts by time. */
+/** How every backup file's name starts: neutral, as it shows in the hosting logs and the bucket. */
+export const BACKUP_FILE_PREFIX = "backup-";
+
+/** `backup-<db>-<UTC time>.dump.age` (or `.dump` when not encrypted); sorts by time. */
 export function backupFileName(database, at, { encrypted = true } = {}) {
   const stamp = at.toISOString().replace(/[:.]/g, "-").slice(0, 19);
   const name = database.replace(/[^A-Za-z0-9_-]/g, "_");
-  return `saree-${name}-${stamp}.dump${encrypted ? ".age" : ""}`;
+  return `${BACKUP_FILE_PREFIX}${name}-${stamp}.dump${encrypted ? ".age" : ""}`;
 }
 
 /** Where the bucket's objects go for one backup: daily, plus monthly when it is due. */
@@ -331,11 +334,11 @@ export function recordMonthlyCopy(stateFile, at) {
 /** Keeps only the newest `keep` encrypted backups of this database in the folder; returns how many went. */
 export function pruneLocalCopies(dir, database, keep) {
   const name = database.replace(/[^A-Za-z0-9_-]/g, "_");
+  const start = `${BACKUP_FILE_PREFIX}${name}-`;
   const files = readdirSync(dir)
     .filter(
       (file) =>
-        file.startsWith(`saree-${name}-`) &&
-        /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.dump\.age$/.test(file.slice(name.length + 7)),
+        file.startsWith(start) && /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.dump\.age$/.test(file.slice(start.length)),
     )
     .sort();
   const old = files.slice(0, Math.max(0, files.length - keep));

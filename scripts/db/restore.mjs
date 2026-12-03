@@ -4,7 +4,7 @@
  * database of MIGRATION_DATABASE_URL (the table owner; else DATABASE_URL), or --target-url, then
  * re-applies the database users' rights (scripts/db/grants.mjs).
  *
- *   pnpm db:restore -- backups/saree-saree_dev-2026-11-26T10-00-00.dump.age --yes
+ *   pnpm db:restore -- backups/backup-saree_dev-2026-11-26T10-00-00.dump.age --yes
  *   pnpm db:restore -- <file> --key-file <backup private key file> --yes
  *   pnpm db:restore -- <file> --target-url postgresql://user:pass@host:5432/saree_restore_check --yes
  *

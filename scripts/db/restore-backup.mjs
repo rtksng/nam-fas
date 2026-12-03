@@ -140,7 +140,7 @@ export function describeSummary(summary) {
   return lines;
 }
 
-/** When the backup was made, from its file name (saree-<db>-<UTC time>.dump[.age]); null if unknown. */
+/** When the backup was made, from its file name (backup-<db>-<UTC time>.dump[.age]); null if unknown. */
 export function backupTimeFromName(file) {
   const match = /-(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})\.dump(\.age)?$/.exec(path.basename(file));
   return match ? new Date(`${match[1]}T${match[2]}:${match[3]}:${match[4]}Z`) : null;

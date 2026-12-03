@@ -124,7 +124,7 @@ describe("pnpm db:backup with a bucket", () => {
 
       // Only the encrypted file reaches the disk.
       const backup = readdirSync(out).find((name) => name.endsWith(".dump.age"))!;
-      expect(backup).toMatch(/^saree-saree_test-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.dump\.age$/);
+      expect(backup).toMatch(/^backup-saree_test-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.dump\.age$/);
       expect(readdirSync(out).sort()).toEqual([".monthly-copy-saree_test", backup]);
       const local = readFileSync(path.join(out, backup));
       expect(local.subarray(0, 22).toString("latin1")).toBe("age-encryption.org/v1\n");
