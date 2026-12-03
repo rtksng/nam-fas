@@ -40,7 +40,7 @@ database user `saree_store`),
 and `all` (the default) both in one process. Each app answers 404 for the other's paths: pages in
 `proxy.ts`, APIs in `apiHandler` and the Auth.js route. Only the admin app runs the workers
 (`instrumentation.ts`); the shop app saves work for them (an outbox row, a webhook event) and wakes
-them through PostgreSQL `NOTIFY` on the channel `saree_work` (`src/lib/work-signal.ts`), which is
+them through PostgreSQL `NOTIFY` on the channel `nam_fas_work` (`src/lib/work-signal.ts`), which is
 delivered when the transaction commits. The admin app `LISTEN`s on a connection of its own. The shop
 app's public catalog (`modules/catalog`, `/api/public/...`) is cached in its own memory, keyed by a
 catalog version that database triggers bump whenever the catalog or the shop settings change, so the

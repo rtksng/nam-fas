@@ -130,7 +130,7 @@ database user that can barely do anything.
   its own cache; nothing needs setting up.
 - **The admin app does the work at once.** The shop app never sends an email or handles a webhook: it
   saves the work (an outbox row, a webhook event) and wakes the admin app through PostgreSQL (`NOTIFY`
-  on the channel `saree_work`, delivered when the transaction commits). The admin app listens on a
+  on the channel `nam_fas_work`, delivered when the transaction commits). The admin app listens on a
   database connection of its own and reconnects by itself. Its timers pick up anything missed, for
   example while it restarts: webhooks every minute, emails every `EMAIL_RETRY_INTERVAL_SECONDS`.
 - **Webhooks go to the shop's address:** `https://www.<domain>/api/webhooks/razorpay` and

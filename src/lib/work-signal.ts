@@ -16,7 +16,7 @@ import { logger } from "@/lib/logger";
  * always matches saved work. Any database user may NOTIFY and LISTEN: no extra right is needed.
  */
 
-export const WORK_CHANNEL = "saree_work";
+export const WORK_CHANNEL = "nam_fas_work";
 /** email: the outbox; webhook: stored webhooks; order: the shop app’s order requests (checkout). */
 export type WorkKind = "email" | "webhook" | "order";
 

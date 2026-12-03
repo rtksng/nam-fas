@@ -646,7 +646,7 @@ describe.runIf(Boolean(process.env.TEST_STORE_DATABASE_URL))("the shop app's dat
     expect(await sqlState(store, "CREATE TABLE intruder (id integer)")).toBe("42501");
     expect(await sqlState(store, "CREATE TEMPORARY TABLE intruder (id integer)")).toBe("42501");
     // It may still wake the admin app.
-    expect(await sqlState(store, "SELECT pg_notify('saree_work', 'webhook')")).toBeNull();
+    expect(await sqlState(store, "SELECT pg_notify('nam_fas_work', 'webhook')")).toBeNull();
   });
 
   it("gets nothing on tables that later migrations create", async () => {
