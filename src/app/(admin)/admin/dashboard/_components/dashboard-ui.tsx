@@ -82,14 +82,14 @@ export function MiniStat({ label, value, tooltip, hint, isLoading = false, class
   return (
     <div className={cn("flex min-w-0 flex-col gap-1 rounded-lg bg-muted/40 px-3 py-2.5", className)}>
       <dt className="flex min-w-0 items-center gap-1 text-xs font-medium text-muted-foreground">
-        <span className="truncate">{label}</span>
+        <span className="min-w-0 break-words">{label}</span>
         {tooltip ? <InfoTip label={label}>{tooltip}</InfoTip> : null}
       </dt>
       <dd className="flex min-w-0 flex-col gap-0.5">
         {isLoading ? (
           <Skeleton className="h-6 w-20" />
         ) : (
-          <span className="truncate text-lg font-semibold text-foreground">{value}</span>
+          <span className="text-lg font-semibold break-words text-foreground">{value}</span>
         )}
         {hint && !isLoading ? <span className="text-xs text-muted-foreground">{hint}</span> : null}
       </dd>

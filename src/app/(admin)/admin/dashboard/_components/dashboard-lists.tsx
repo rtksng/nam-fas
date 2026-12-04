@@ -110,7 +110,7 @@ export function RecentOrdersCard({
                         <Link href={orderHref(order.id)} className={cn(LINK_CLASS, "w-fit")}>
                           {order.orderNumber}
                         </Link>
-                        <span className="max-w-48 truncate text-xs text-muted-foreground">{order.customerName}</span>
+                        <span className="max-w-48 text-xs break-words text-muted-foreground">{order.customerName}</span>
                       </div>
                     </TableCell>
                     <TableCell className="hidden text-muted-foreground md:table-cell">
@@ -181,7 +181,7 @@ export function BestSellersCard({
                     <span aria-hidden="true" className="w-4 shrink-0 text-xs text-muted-foreground tabular-nums">
                       {index + 1}
                     </span>
-                    <Link href={productHref(seller.productId)} className={cn(LINK_CLASS, "min-w-0 flex-1 truncate")}>
+                    <Link href={productHref(seller.productId)} className={cn(LINK_CLASS, "min-w-0 flex-1 break-words")}>
                       {seller.productName}
                     </Link>
                     <Money value={seller.revenue} className="shrink-0 text-xs text-muted-foreground" />
@@ -283,11 +283,11 @@ export function LowStockCard({
                         <div className="flex min-w-0 flex-col gap-0.5">
                           <Link
                             href={productHref(item.productId)}
-                            className={cn(LINK_CLASS, "line-clamp-2 w-fit max-w-full break-words whitespace-normal")}
+                            className={cn(LINK_CLASS, "w-fit max-w-full break-words whitespace-normal")}
                           >
                             {item.productName}
                           </Link>
-                          <span className="truncate text-xs text-muted-foreground">
+                          <span className="text-xs break-words text-muted-foreground">
                             {item.variantName}
                             {item.variantName ? <span className="sm:hidden"> · </span> : null}
                             <span className="font-mono sm:hidden">{item.sku}</span>

@@ -99,9 +99,9 @@ export function CategoriesListPage() {
             <span className="flex min-w-0 items-center gap-3">
               <ImageThumb src={category.thumbnailUrl} alt="" size="md" />
               <span className="flex min-w-0 flex-col">
-                <span className="truncate font-medium">{category.name}</span>
+                <span className="font-medium break-words">{category.name}</span>
                 {category.description ? (
-                  <span className="line-clamp-1 text-xs text-muted-foreground">{category.description}</span>
+                  <span className="text-xs break-words text-muted-foreground">{category.description}</span>
                 ) : null}
               </span>
             </span>

@@ -22,6 +22,8 @@ export interface ErrorStateProps {
   actions?: React.ReactNode;
   /** Dashed border box (default true); set false inside cards/tables. */
   bordered?: boolean;
+  /** The title's element: "h1" when the state is the whole page (a page needs one main heading). */
+  titleAs?: "h1" | "h2" | "p";
   className?: string;
 }
 
@@ -35,6 +37,7 @@ export function ErrorState({
   retrying = false,
   actions,
   bordered = true,
+  titleAs: Title = "p",
   className,
 }: ErrorStateProps) {
   const text = message ?? getErrorMessage(error, "We couldn't load this information. Please try again.");
@@ -51,7 +54,7 @@ export function ErrorState({
         <TriangleAlert className="size-5" aria-hidden="true" />
       </div>
       <div className="flex max-w-md flex-col gap-1">
-        <p className="text-base font-semibold text-foreground">{title}</p>
+        <Title className="text-base font-semibold text-foreground">{title}</Title>
         <p className="text-sm text-muted-foreground">{text}</p>
       </div>
       {onRetry || actions ? (

@@ -53,10 +53,14 @@ function CommandDialog({
 function CommandInput({ className, ...props }: React.ComponentProps<typeof CommandPrimitive.Input>) {
   return (
     <div data-slot="command-input-wrapper" className="p-1 pb-0">
-      <InputGroup className="h-8! rounded-lg! border-input/30 bg-input/30 shadow-none! *:data-[slot=input-group-addon]:pl-2!">
+      {/* A solid edge (3:1, WCAG 1.4.11) and a field as tall as its box (a 24px+ target, 2.5.8). */}
+      <InputGroup className="h-8! rounded-lg! border-input bg-transparent shadow-none! *:data-[slot=input-group-addon]:pl-2!">
         <CommandPrimitive.Input
           data-slot="command-input"
-          className={cn("w-full text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50", className)}
+          className={cn(
+            "h-full w-full self-stretch text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
+            className,
+          )}
           {...props}
         />
         <InputGroupAddon>

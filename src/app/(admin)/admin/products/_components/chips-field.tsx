@@ -129,7 +129,7 @@ export function FormChipsField<
                 key={`${value}-${index}`}
                 className="inline-flex max-w-full items-center gap-1 rounded-md bg-secondary py-0.5 pr-0.5 pl-2 text-sm text-secondary-foreground"
               >
-                <span className="truncate">{value}</span>
+                <span className="min-w-0 break-words">{value}</span>
                 <button
                   type="button"
                   onClick={() => remove(index)}

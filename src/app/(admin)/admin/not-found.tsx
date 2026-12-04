@@ -12,6 +12,7 @@ export default function AdminNotFound() {
       <EmptyState
         className="max-w-xl"
         icon={SearchX}
+        titleAs="h1"
         title="We couldn't find that page"
         description="It may have been removed, or the link may be wrong. Use the menu to find what you need."
         action={

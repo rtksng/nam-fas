@@ -3,9 +3,31 @@
 import * as React from "react";
 import { cn } from "cn";
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+/**
+ * A table in a box that scrolls sideways when the table is wider than the screen (phones). While it does,
+ * the box can take the keyboard focus, so it can be scrolled with the arrow keys (WCAG 2.1.1; axe
+ * scrollable-region-focusable), and is named as a region (`regionLabel`, e.g. the table's caption).
+ */
+function Table({ className, regionLabel, ...props }: React.ComponentProps<"table"> & { regionLabel?: string }) {
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const [scrolls, setScrolls] = React.useState(false);
+  React.useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const update = () => setScrolls(container.scrollWidth > container.clientWidth + 1);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(container);
+    if (container.firstElementChild) observer.observe(container.firstElementChild);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <div data-slot="table-container" className="relative w-full overflow-x-auto">
+    <div
+      ref={containerRef}
+      data-slot="table-container"
+      className="relative w-full overflow-x-auto focus-visible:-outline-offset-2"
+      {...(scrolls ? { tabIndex: 0, role: "region", "aria-label": regionLabel ?? "Table" } : {})}
+    >
       <table data-slot="table" className={cn("w-full caption-bottom text-sm", className)} {...props} />
     </div>
   );

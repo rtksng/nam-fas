@@ -162,7 +162,7 @@ const columns: ColumnDef<OrderListRowDto>[] = [
     meta: DESKTOP_ONLY,
     cell: ({ row }) => (
       <div className="flex max-w-48 min-w-32 flex-col">
-        <span className="truncate font-medium text-foreground">{row.original.customer.name}</span>
+        <span className="font-medium break-words text-foreground">{row.original.customer.name}</span>
         <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
           {formatPhone(row.original.customer.phone)}
         </span>
@@ -310,7 +310,7 @@ export function OrdersListPage() {
               <Button
                 type="button"
                 variant="outline"
-                className={cn("md:hidden", activeFilterCount > 0 && "border-primary/40 bg-primary/5")}
+                className={cn("md:hidden", activeFilterCount > 0 && "border-primary bg-primary/5")}
                 aria-expanded={filtersOpen}
                 aria-controls="order-filters"
                 onClick={() => setFiltersOpen((open) => !open)}
@@ -389,9 +389,9 @@ function SortSelect({ value, onChange }: { value: OrderSort; onChange: (value: O
   return (
     <Select value={value} onValueChange={(next) => isOrderSort(next) && onChange(next)}>
       <SelectTrigger aria-label="Sort orders" className="w-full min-w-44 sm:w-auto">
-        <span className="flex min-w-0 items-center gap-1.5">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
           <span className="shrink-0 text-muted-foreground">Sort:</span>
-          <SelectValue className="truncate">{selected?.label}</SelectValue>
+          <SelectValue className="min-w-0 break-words">{selected?.label}</SelectValue>
         </span>
       </SelectTrigger>
       <SelectContent position="popper" align="start">
@@ -421,8 +421,9 @@ function DateRangeFilter({
       role="group"
       aria-label="Order date"
       className={cn(
-        "flex w-full items-center gap-2 rounded-lg border px-2.5 py-1 text-sm sm:w-auto",
-        active && "border-primary/40 bg-primary/5",
+        // Edges of 3:1 or more, chosen or not (WCAG 1.4.11).
+        "flex w-full items-center gap-2 rounded-lg border border-input px-2.5 py-1 text-sm sm:w-auto",
+        active && "border-primary bg-primary/5",
       )}
     >
       <label className="flex min-w-0 flex-1 items-center gap-1.5 sm:flex-none">

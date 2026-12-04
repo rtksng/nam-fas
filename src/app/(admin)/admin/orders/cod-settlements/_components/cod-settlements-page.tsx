@@ -58,8 +58,8 @@ function buildColumns(onRecord: (settlement: CodSettlementDto) => void): ColumnD
         const { courierName, provider, awbNumber } = row.original;
         return (
           <div className="flex max-w-48 min-w-32 flex-col">
-            <span className="truncate">{courierName || labelFor(SHIPPING_PROVIDER_LABELS, provider)}</span>
-            <span className="truncate text-xs text-muted-foreground tabular-nums">
+            <span className="break-words">{courierName || labelFor(SHIPPING_PROVIDER_LABELS, provider)}</span>
+            <span className="text-xs wrap-anywhere text-muted-foreground tabular-nums">
               {awbNumber ? `AWB ${awbNumber}` : "No AWB"}
             </span>
           </div>
@@ -87,7 +87,7 @@ function buildColumns(onRecord: (settlement: CodSettlementDto) => void): ColumnD
           <div className="flex flex-col items-end">
             <Money value={settledAmount} muted={settledAmount === 0} />
             {settledAt && settledAmount > 0 ? (
-              <span className="max-w-40 truncate text-xs text-muted-foreground">
+              <span className="max-w-40 text-right text-xs wrap-anywhere text-muted-foreground">
                 <DateText value={settledAt} />
                 {settlementReference ? ` · ${settlementReference}` : ""}
               </span>

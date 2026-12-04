@@ -155,11 +155,8 @@ function OpenLink({ order, link }: { order: OrderDetailDto; link: PaymentLinkDto
         <StatusBadge kind="paymentLink" status={link.status} />
       </div>
       {link.shortUrl ? (
-        <div className="flex min-w-0 items-center gap-2">
-          <code
-            className="min-w-0 flex-1 truncate rounded border bg-background px-2 py-1 text-sm"
-            title={link.shortUrl}
-          >
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <code className="min-w-0 flex-1 rounded border bg-background px-2 py-1 text-sm wrap-anywhere">
             {link.shortUrl}
           </code>
           <Button variant="outline" size="xs" onClick={() => void copy(link.shortUrl ?? "", "Link")}>

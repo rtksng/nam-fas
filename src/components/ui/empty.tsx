@@ -50,9 +50,10 @@ function EmptyMedia({
   );
 }
 
-function EmptyTitle({ className, ...props }: React.ComponentProps<"div">) {
+function EmptyTitle({ className, asHeading, ...props }: React.ComponentProps<"div"> & { asHeading?: "h1" | "h2" }) {
+  const Element = asHeading ?? "div";
   return (
-    <div
+    <Element
       data-slot="empty-title"
       className={cn("font-heading text-sm font-medium tracking-tight", className)}
       {...props}

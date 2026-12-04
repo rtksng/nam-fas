@@ -52,7 +52,7 @@ export function TimeZoneField({ control, today, description }: TimeZoneFieldProp
             role="combobox"
             aria-expanded={open}
             onBlur={fieldOnBlur}
-            className="w-full justify-between font-normal"
+            className="h-auto min-h-9 w-full justify-between font-normal whitespace-normal"
             {...controlA11yProps(ids, {
               invalid: Boolean(error),
               hasDescription: Boolean(description),
@@ -60,7 +60,7 @@ export function TimeZoneField({ control, today, description }: TimeZoneFieldProp
             })}
             aria-label={`Business time zone: ${fieldValue || "not chosen"}${selectedOffset ? ` (${selectedOffset})` : ""}`}
           >
-            <span className="truncate">
+            <span className="min-w-0 text-left break-words">
               {fieldValue ? (
                 <>
                   {fieldValue}
@@ -73,7 +73,11 @@ export function TimeZoneField({ control, today, description }: TimeZoneFieldProp
             <ChevronsUpDown className="text-muted-foreground" aria-hidden="true" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-(--radix-popover-trigger-width) min-w-72 p-0">
+        <PopoverContent
+          align="start"
+          aria-label="Choose the business time zone"
+          className="w-(--radix-popover-trigger-width) min-w-72 p-0"
+        >
           <TimeZoneList
             value={fieldValue}
             referenceInstant={referenceInstant}
@@ -134,7 +138,7 @@ function TimeZoneList({
                 className={cn("size-4 shrink-0", option.zone === value ? "opacity-100" : "opacity-0")}
                 aria-hidden="true"
               />
-              <span className="min-w-0 flex-1 truncate">{option.label}</span>
+              <span className="min-w-0 flex-1 break-words">{option.label}</span>
               <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{option.offset}</span>
             </CommandItem>
           ))}

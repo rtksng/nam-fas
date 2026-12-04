@@ -34,7 +34,7 @@ export function StatCard({
     <Card className={cn("gap-2", className)}>
       <CardHeader className="flex items-center gap-2">
         <CardTitle className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-medium text-muted-foreground">
-          <span className="truncate">{title}</span>
+          <span className="min-w-0 break-words">{title}</span>
           {tooltip ? <InfoTip label={title}>{tooltip}</InfoTip> : null}
         </CardTitle>
         {Icon ? (

@@ -362,3 +362,32 @@ describe("sending, retries and resends", () => {
     expect(preview).toMatchObject({ source: "order", subject: `We've received your order ${order.orderNumber}` });
   });
 });
+
+describe("the email log", () => {
+  it("searches addresses and order numbers in any case, literally, with filters and pages", async () => {
+    const first = await pendingOrder({ email: "meera_k@example.com" });
+    const second = await pendingOrder({ email: "meeraxk@example.com" });
+    const third = await pendingOrder({ email: "ravi@example.org" });
+    const log = (query: { search?: string; status?: "SENT" | "PENDING"; page?: number; pageSize?: number } = {}) =>
+      listEmailMessages({ page: 1, pageSize: 20, search: undefined, ...query });
+    const orders = async (query: Parameters<typeof log>[0]) => (await log(query)).data.map((email) => email.orderId);
+
+    // The address, in any case; "_" is a character there, never a wildcard.
+    expect(await orders({ search: "MEERA_K" })).toEqual([first.order.id]);
+    expect(await orders({ search: "meera" })).toEqual([second.order.id, first.order.id]);
+    expect(await orders({ search: "%" })).toEqual([]);
+    // The order number finds that order's emails.
+    expect(await orders({ search: third.order.orderNumber.toLowerCase() })).toEqual([third.order.id]);
+    // With a filter, and a page at a time (newest first).
+    expect((await log({ search: "example", status: "SENT" })).meta.total).toBe(0);
+    expect((await log({ search: "example", status: "PENDING" })).meta.total).toBe(3);
+    const page = await log({ search: "example", page: 2, pageSize: 2 });
+    expect(page.meta).toMatchObject({ total: 3, totalPages: 2 });
+    expect(page.data.map((email) => email.orderId)).toEqual([first.order.id]);
+    expect(page.data[0]).toMatchObject({
+      type: "ORDER_RECEIVED",
+      toEmail: "meera_k@example.com",
+      orderNumber: first.order.orderNumber,
+    });
+  });
+});

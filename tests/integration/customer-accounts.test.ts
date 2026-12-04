@@ -323,6 +323,25 @@ describe("the code email", () => {
     expect(alerts()).toHaveLength(1);
   });
 
+  it("counts only the address's own codes: an underscore in it is a character, not a wildcard", async () => {
+    await adminContext();
+    const sentAt = new Date(Date.now() - 10 * 60_000);
+    await db.emailMessage.createMany({
+      data: Array.from({ length: 20 }, (_, index) => ({
+        type: "CUSTOMER_CODE" as const,
+        toEmail: "anna.k@example.test",
+        status: "SENT" as const,
+        payload: { purpose: "sign-in" },
+        dedupeKey: `CUSTOMER_CODE:planted-anna-${index}`,
+        sentAt,
+      })),
+    });
+    // "anna_k" read as a pattern would match "anna.k" (20 codes today) and hold this one back.
+    await auth("/email-otp/send-verification-otp", { email: "anna_k@example.test", type: "sign-in" });
+    expect(await dispatchDueEmails()).toMatchObject({ sent: 1, skipped: 0 });
+    expect(transport.sent.at(-1)?.to).toBe("anna_k@example.test");
+  });
+
   it("is not sent once the code has expired", async () => {
     await auth("/email-otp/send-verification-otp", { email: "late@example.test", type: "sign-in" });
     await db.emailMessage.updateMany({

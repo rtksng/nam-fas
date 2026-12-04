@@ -29,7 +29,7 @@ export function Breadcrumbs({ items, collapseOnMobile = true, className }: Bread
   if (items.length === 0) return null;
   return (
     <Breadcrumb className={cn("min-w-0", className)}>
-      <BreadcrumbList className="flex-nowrap">
+      <BreadcrumbList className="flex-wrap">
         {items.map((item, index) => {
           const isLast = index === items.length - 1;
           const hideOnMobile = collapseOnMobile && !isLast;
@@ -37,15 +37,15 @@ export function Breadcrumbs({ items, collapseOnMobile = true, className }: Bread
             <React.Fragment key={`${index}-${item.label}`}>
               <BreadcrumbItem className={cn("min-w-0", hideOnMobile && "hidden md:inline-flex")}>
                 {isLast ? (
-                  <BreadcrumbPage className="truncate font-medium">{item.label}</BreadcrumbPage>
+                  <BreadcrumbPage className="font-medium break-words">{item.label}</BreadcrumbPage>
                 ) : item.href ? (
                   <BreadcrumbLink asChild>
-                    <Link href={item.href} className="truncate">
+                    <Link href={item.href} className="break-words">
                       {item.label}
                     </Link>
                   </BreadcrumbLink>
                 ) : (
-                  <span className="truncate">{item.label}</span>
+                  <span className="break-words">{item.label}</span>
                 )}
               </BreadcrumbItem>
               {!isLast && <BreadcrumbSeparator className={cn(hideOnMobile && "hidden md:block")} />}

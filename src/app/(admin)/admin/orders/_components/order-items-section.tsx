@@ -166,8 +166,8 @@ function VariantOption({ variant, inOrder }: { variant: SellableVariantDto; inOr
     <div className="flex min-w-0 items-center gap-3">
       <ImageThumb src={variant.thumbnailUrl} alt="" size="sm" />
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-medium">{lineTitle(variant.productName, variant.variantName)}</span>
-        <span className="truncate text-xs text-muted-foreground">
+        <span className="font-medium break-words">{lineTitle(variant.productName, variant.variantName)}</span>
+        <span className="text-xs wrap-anywhere text-muted-foreground">
           SKU {variant.sku}
           {inOrder ? ` · ${inOrder} in this order` : ""}
         </span>

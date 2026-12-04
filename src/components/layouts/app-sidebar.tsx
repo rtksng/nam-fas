@@ -47,8 +47,8 @@ export function AppSidebar() {
               <Link href={ROUTES.dashboard} onClick={closeOnMobile}>
                 <BrandMark shopName={shopName} logoUrl={logoUrl} />
                 <span className="grid min-w-0 flex-1 text-left leading-tight">
-                  <span className="truncate font-semibold text-foreground">{shopName}</span>
-                  <span className="truncate text-xs text-muted-foreground">Shop admin</span>
+                  <span className="font-semibold break-words text-foreground">{shopName}</span>
+                  <span className="text-xs text-muted-foreground">Shop admin</span>
                 </span>
               </Link>
             </SidebarMenuButton>

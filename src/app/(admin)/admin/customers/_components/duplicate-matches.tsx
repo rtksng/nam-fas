@@ -42,11 +42,11 @@ export function DuplicateMatches({ matches, mode, children }: DuplicateMatchesPr
               <div className="flex min-w-0 flex-col">
                 <Link
                   href={`${ROUTES.customers}/${match.id}`}
-                  className="truncate font-medium text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  className="font-medium break-words text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
                 >
                   {match.name}
                 </Link>
-                <span className="truncate text-xs text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   {formatPhone(match.phone)}
                   {match.email ? ` · ${match.email}` : ""}
                 </span>

@@ -169,9 +169,9 @@ export function MovementHistory() {
                 getOptionKey={(order) => order.id}
                 renderOption={(order) => (
                   <span className="flex min-w-0 flex-col">
-                    <span className="truncate font-medium">{order.orderNumber}</span>
+                    <span className="font-medium break-words">{order.orderNumber}</span>
                     {order.customerName ? (
-                      <span className="truncate text-xs text-muted-foreground">{order.customerName}</span>
+                      <span className="text-xs break-words text-muted-foreground">{order.customerName}</span>
                     ) : null}
                   </span>
                 )}
@@ -266,8 +266,11 @@ export function MovementHistory() {
 
 function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
-    <Badge variant="outline" className="h-7 gap-1 rounded-full bg-primary/5 pr-1 pl-3 text-sm font-normal">
-      <span className="max-w-72 truncate">{label}</span>
+    <Badge
+      variant="outline"
+      className="h-auto min-h-7 max-w-full gap-1 rounded-full bg-primary/5 py-0.5 pr-1 pl-3 text-sm font-normal whitespace-normal"
+    >
+      <span className="min-w-0 break-words">{label}</span>
       <Button type="button" variant="ghost" size="icon-xs" className="rounded-full" onClick={onRemove}>
         <X aria-hidden="true" />
         <span className="sr-only">Remove filter: {label}</span>

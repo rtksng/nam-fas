@@ -69,7 +69,7 @@ const COLUMNS: ColumnDef<InvoiceListRowDto>[] = [
   {
     id: "customer",
     header: "Customer",
-    cell: ({ row }) => <span className="block max-w-48 truncate">{row.original.customerName}</span>,
+    cell: ({ row }) => <span className="block max-w-48 break-words">{row.original.customerName}</span>,
   },
   {
     id: "gst",
@@ -95,9 +95,7 @@ const COLUMNS: ColumnDef<InvoiceListRowDto>[] = [
       <div className="flex max-w-56 flex-col gap-0.5">
         <StatusBadge kind="invoice" status={row.original.status} />
         {row.original.status === "CANCELLED" && row.original.cancellationReason ? (
-          <span className="truncate text-xs text-muted-foreground" title={row.original.cancellationReason}>
-            {row.original.cancellationReason}
-          </span>
+          <span className="text-xs break-words text-muted-foreground">{row.original.cancellationReason}</span>
         ) : null}
       </div>
     ),

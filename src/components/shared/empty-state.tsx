@@ -13,6 +13,8 @@ export interface EmptyStateProps {
   action?: React.ReactNode;
   /** Dashed border box (default true); set false inside cards/tables. */
   bordered?: boolean;
+  /** "h1" when the state is the whole page (a page needs one main heading); default a plain title. */
+  titleAs?: "h1" | "h2";
   className?: string;
 }
 
@@ -23,6 +25,7 @@ export function EmptyState({
   icon: Icon = Inbox,
   action,
   bordered = true,
+  titleAs,
   className,
 }: EmptyStateProps) {
   return (
@@ -34,7 +37,9 @@ export function EmptyState({
         >
           <Icon aria-hidden="true" />
         </EmptyMedia>
-        <EmptyTitle className="text-base font-semibold">{title}</EmptyTitle>
+        <EmptyTitle className="text-base font-semibold" asHeading={titleAs}>
+          {title}
+        </EmptyTitle>
         {description ? <EmptyDescription>{description}</EmptyDescription> : null}
       </EmptyHeader>
       {action ? <EmptyContent className="flex-row flex-wrap justify-center">{action}</EmptyContent> : null}

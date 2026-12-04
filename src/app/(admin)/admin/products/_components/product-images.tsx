@@ -421,7 +421,7 @@ function ImageRow({
             ) : null}
             {variantName ? <Badge variant="secondary">Variant: {variantName}</Badge> : null}
           </div>
-          <p className="line-clamp-2 text-sm" title={image.altText}>
+          <p className="text-sm break-words">
             <span className="sr-only">Description: </span>
             {image.altText}
           </p>
@@ -521,7 +521,7 @@ function PendingUploadRow({
           ) : null}
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <p className="truncate text-sm font-medium">{upload.file.name}</p>
+          <p className="text-sm font-medium wrap-anywhere">{upload.file.name}</p>
           <p
             className={cn("flex items-start gap-1.5 text-sm", failed ? "text-destructive" : "text-muted-foreground")}
             role={failed ? "alert" : undefined}

@@ -50,9 +50,7 @@ const COLUMNS: ColumnDef<CustomerListItemDto>[] = [
     accessorKey: "name",
     header: ({ column }) => <SortableHeader column={column} title="Name" />,
     cell: ({ row }) => (
-      <span className="block max-w-56 truncate font-medium text-foreground" title={row.original.name}>
-        {row.original.name}
-      </span>
+      <span className="block max-w-56 font-medium break-words text-foreground">{row.original.name}</span>
     ),
   },
   {
@@ -65,9 +63,7 @@ const COLUMNS: ColumnDef<CustomerListItemDto>[] = [
     header: "Email",
     cell: ({ row }) =>
       row.original.email ? (
-        <span className="block max-w-56 truncate" title={row.original.email}>
-          {row.original.email}
-        </span>
+        <span className="block max-w-56 wrap-anywhere">{row.original.email}</span>
       ) : (
         <span className="text-muted-foreground">—</span>
       ),

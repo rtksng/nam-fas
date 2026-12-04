@@ -102,7 +102,8 @@
   --accent-foreground: oklch(0.25 0.03 20);
   --destructive: oklch(0.55 0.2 27); /* #cc2827 */
   --border: oklch(0.91 0.007 70); /* #e4e0dc */
-  --input: oklch(0.84 0.01 70); /* #cfc9c4 form control borders */
+  /* #857f79 form control edges: 3:1 or more on white, the page and muted panels (WCAG 1.4.11). */
+  --input: oklch(0.6 0.012 70);
   --ring: oklch(0.55 0.14 5); /* #b24866 focus rings */
 
   /*
@@ -294,6 +295,54 @@
   /* Whatever the keyboard reaches is scrolled clear of the sticky header (2.4.11), and so are #anchors. */
   html:has(.store-root) {
     scroll-padding-top: 8rem;
+  }
+
+  /*
+   * The admin and its sign-in (every page without .store-root, with the dialogs, menus and popovers they
+   * open, which render outside the page): the same solid 2px outline (5.2:1 on white, 4.6:1 on the
+   * sidebar), instead of the shared controls' soft ring, which is too faint (about 2:1).
+   */
+  html:not(:has(.store-root))
+    :focus-visible:not([data-slot="input-group-control"], [data-slot="command-input"], [data-close-button]) {
+    /* Longhands: Chrome can drop the colour of an `outline` shorthand holding var() (seen under :has()). */
+    outline-style: solid !important;
+    outline-width: 2px !important;
+    outline-color: var(--ring) !important;
+    outline-offset: 2px;
+    box-shadow: none !important;
+  }
+  /*
+   * Date and time fields reached with Shift+Tab: Chrome focuses a part inside the field (the year), so the
+   * field itself never matches :focus-visible; :focus-within still does.
+   */
+  html:not(:has(.store-root))
+    input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"]):focus-within {
+    outline-style: solid !important;
+    outline-width: 2px !important;
+    outline-color: var(--ring) !important;
+    outline-offset: 2px;
+    box-shadow: none !important;
+  }
+  /* A field inside a box (a search field with its icon): the box shows the outline, the field none. */
+  html:not(:has(.store-root)) :is([data-slot="input-group-control"], [data-slot="command-input"]):focus-visible {
+    outline: none !important;
+  }
+  html:not(:has(.store-root))
+    [data-slot="input-group"]:has(:is([data-slot="input-group-control"], [data-slot="command-input"]):focus-visible) {
+    /* Important: the box's own outline-none utility would win otherwise. */
+    outline-style: solid !important;
+    outline-width: 2px !important;
+    outline-color: var(--ring) !important;
+    outline-offset: 2px !important;
+    box-shadow: none !important;
+  }
+  /*
+   * The sticky header (3.5rem, taller when a long name wraps) and the forms' sticky save bar (up to about
+   * 8rem on a phone, where its note and buttons stack) never hide what the keyboard reaches (2.4.11).
+   */
+  html:not(:has(.store-root)) {
+    scroll-padding-top: 5.5rem;
+    scroll-padding-bottom: 9rem;
   }
 }
 

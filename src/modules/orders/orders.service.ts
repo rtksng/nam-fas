@@ -317,52 +317,68 @@ function phoneSearchFragment(search: string): string | null {
   return digits.length >= 3 ? digits : null;
 }
 
-const ORDER_SORT_ORDER: Record<ListOrdersQuery["sort"], Prisma.OrderOrderByWithRelationInput[]> = {
-  placed_desc: [{ placedAt: "desc" }, { id: "desc" }],
-  placed_asc: [{ placedAt: "asc" }, { id: "asc" }],
-  total_desc: [{ grandTotal: "desc" }, { placedAt: "desc" }, { id: "desc" }],
+const ORDER_SORT_SQL: Record<ListOrdersQuery["sort"], Prisma.Sql> = {
+  placed_desc: Prisma.sql`o.placed_at DESC, o.id DESC`,
+  placed_asc: Prisma.sql`o.placed_at ASC, o.id ASC`,
+  total_desc: Prisma.sql`o.grand_total DESC, o.placed_at DESC, o.id DESC`,
 };
 
 /**
- * Orders list. `search` matches the order number or customer name (case-insensitive) or digits of the
- * customer phone; `from`/`to` are business-local dates (inclusive) on the order date.
+ * Without a status filter the list shows the orders to work on: not website orders still waiting for
+ * their online payment, nor those cancelled for not being paid in time (choose their status to see
+ * them). Written with literal values on purpose: the partial index orders_working_placed_at_idx has this
+ * very condition, so the list and its count read that index instead of every order.
  */
-export async function listOrders(query: ListOrdersQuery): Promise<Paginated<OrderListRowDto>> {
-  const where: Prisma.OrderWhereInput = {
-    // Without a status filter: the orders to work on, not website orders still waiting for their online
-    // payment, nor those cancelled for not being paid in time (choose their status to see them).
-    ...(query.status
-      ? { status: query.status }
-      : { NOT: [{ status: "AWAITING_PAYMENT" }, { paymentExpiredAt: { not: null } }] }),
-    ...(query.paymentStatus && { paymentStatus: query.paymentStatus }),
-    ...(query.source && { source: query.source }),
-    ...(query.customerId && { customerId: query.customerId }),
-  };
+const WORKING_ORDERS_SQL = Prisma.sql`o.status <> 'AWAITING_PAYMENT' AND o.payment_expired_at IS NULL`;
+
+/** WHERE conditions (alias `o` = orders) of the orders list. */
+async function orderListConditions(query: ListOrdersQuery): Promise<Prisma.Sql> {
+  const conditions: Prisma.Sql[] = [
+    query.status ? Prisma.sql`o.status = ${query.status}::"OrderStatus"` : WORKING_ORDERS_SQL,
+  ];
+  if (query.paymentStatus) conditions.push(Prisma.sql`o.payment_status = ${query.paymentStatus}::"PaymentStatus"`);
+  if (query.source) conditions.push(Prisma.sql`o.source = ${query.source}::"OrderSource"`);
+  if (query.customerId) conditions.push(Prisma.sql`o.customer_id = ${query.customerId}::uuid`);
   if (query.from || query.to) {
     const { timeZone } = await getSettings();
-    where.placedAt = {
-      ...(query.from && { gte: startOfZonedDay(query.from, timeZone) }),
-      ...(query.to && { lt: endOfZonedDayExclusive(query.to, timeZone) }),
-    };
+    if (query.from)
+      conditions.push(Prisma.sql`o.placed_at >= ${startOfZonedDay(query.from, timeZone).toISOString()}::timestamptz`);
+    if (query.to)
+      conditions.push(
+        Prisma.sql`o.placed_at < ${endOfZonedDayExclusive(query.to, timeZone).toISOString()}::timestamptz`,
+      );
   }
   if (query.search) {
+    // Trigram indexes (orders_*_trgm_idx) serve these "contains" matches.
     const phone = phoneSearchFragment(query.search);
-    const text = escapeLikePattern(query.search);
-    where.OR = [
-      { orderNumber: { contains: text, mode: "insensitive" } },
-      { customerName: { contains: text, mode: "insensitive" } },
-      ...(phone ? [{ customerPhone: { contains: phone } }] : []),
-    ];
+    const pattern = `%${escapeLikePattern(query.search)}%`;
+    const matches = [Prisma.sql`o.order_number ILIKE ${pattern}`, Prisma.sql`o.customer_name ILIKE ${pattern}`];
+    if (phone) matches.push(Prisma.sql`o.customer_phone LIKE ${`%${phone}%`}`);
+    conditions.push(Prisma.sql`(${Prisma.join(matches, " OR ")})`);
   }
+  return Prisma.join(conditions, " AND ");
+}
 
+/**
+ * Orders list. `search` matches the order number or customer name (case-insensitive) or digits of the
+ * customer phone; `from`/`to` are business-local dates (inclusive) on the order date. The page's ids and
+ * the count come from one set of SQL conditions; the rows are then read by id.
+ */
+export async function listOrders(query: ListOrdersQuery): Promise<Paginated<OrderListRowDto>> {
+  const where = await orderListConditions(query);
   const { skip, take } = pageToSkipTake(query.page, query.pageSize);
-  const [total, rows] = await Promise.all([
-    db.order.count({ where }),
+  const [countRows, idRows] = await Promise.all([
+    db.$queryRaw<{ total: number }[]>`SELECT count(*)::int AS total FROM orders o WHERE ${where}`,
+    db.$queryRaw<{ id: string }[]>`
+      SELECT o.id FROM orders o WHERE ${where} ORDER BY ${ORDER_SORT_SQL[query.sort]} LIMIT ${take} OFFSET ${skip}`,
+  ]);
+  const meta = pageMeta(query.page, query.pageSize, Number(countRows[0]?.total ?? 0));
+  const ids = idRows.map((row) => row.id);
+  if (ids.length === 0) return { data: [], meta };
+
+  const [found, counts] = await Promise.all([
     db.order.findMany({
-      where,
-      orderBy: ORDER_SORT_ORDER[query.sort],
-      skip,
-      take,
+      where: { id: { in: ids } },
       select: {
         id: true,
         orderNumber: true,
@@ -382,16 +398,19 @@ export async function listOrders(query: ListOrdersQuery): Promise<Paginated<Orde
         returnRequests: { where: { status: "PENDING" }, select: { id: true }, take: 1 },
       },
     }),
+    db.orderItem.groupBy({
+      by: ["orderId"],
+      where: { orderId: { in: ids } },
+      _sum: { quantity: true },
+      _count: { _all: true },
+    }),
   ]);
-
-  const counts = rows.length
-    ? await db.orderItem.groupBy({
-        by: ["orderId"],
-        where: { orderId: { in: rows.map((row) => row.id) } },
-        _sum: { quantity: true },
-        _count: { _all: true },
-      })
-    : [];
+  const byId = new Map(found.map((row) => [row.id, row]));
+  // In the page's order (an order that vanished between the two reads cannot happen: orders are never deleted).
+  const rows = ids.flatMap((id) => {
+    const row = byId.get(id);
+    return row ? [row] : [];
+  });
   const countByOrder = new Map(counts.map((entry) => [entry.orderId, entry]));
 
   return {
@@ -416,7 +435,7 @@ export async function listOrders(query: ListOrdersQuery): Promise<Paginated<Orde
         returnRequestPending: row.returnRequests.length > 0,
       };
     }),
-    meta: pageMeta(query.page, query.pageSize, total),
+    meta,
   };
 }
 

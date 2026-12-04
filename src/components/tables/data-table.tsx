@@ -193,7 +193,7 @@ export function DataTable<TData>({
           ) : null}
         </div>
       ) : null}
-      <Table aria-busy={isLoading || isFetching || undefined} className="min-w-full">
+      <Table aria-busy={isLoading || isFetching || undefined} className="min-w-full" regionLabel={label}>
         {label ? <TableCaption className="sr-only">{label}</TableCaption> : null}
         <TableHeader className="bg-muted/50">
           {table.getHeaderGroups().map((headerGroup) => (

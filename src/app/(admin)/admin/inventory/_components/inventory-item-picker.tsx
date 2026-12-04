@@ -41,7 +41,7 @@ export function InventoryItemPicker({
       renderOption={(item) => <PickerOption item={item} />}
       renderValue={(item) => (
         <span className="flex min-w-0 items-center gap-2">
-          <span className="truncate">{inventoryItemName(item)}</span>
+          <span className="min-w-0 break-words">{inventoryItemName(item)}</span>
           <span className="shrink-0 font-mono text-xs text-muted-foreground">{item.sku}</span>
         </span>
       )}
@@ -66,9 +66,9 @@ function PickerOption({ item }: { item: InventoryRowDto }) {
     <span className="flex min-w-0 items-center gap-2.5">
       <ImageThumb src={item.thumbnailUrl} alt="" size="xs" />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-medium">{name}</span>
-        <span className="truncate text-xs text-muted-foreground">
-          <span className="font-mono">{item.sku}</span>
+        <span className="font-medium break-words">{name}</span>
+        <span className="text-xs break-words text-muted-foreground">
+          <span className="font-mono wrap-anywhere">{item.sku}</span>
           {item.isArchived ? " · Archived" : ""}
         </span>
       </span>

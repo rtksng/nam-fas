@@ -221,7 +221,7 @@ function productColumns(options: {
             {/* Decorative: the name next to it already labels the row link. */}
             <ImageThumb src={product.primaryImage?.thumbnailUrl} alt="" size="md" />
             <span className="flex min-w-0 flex-col">
-              <span className="truncate font-medium text-foreground">{product.name}</span>
+              <span className="font-medium break-words text-foreground">{product.name}</span>
               <span className="font-mono text-xs text-muted-foreground">{product.productCode}</span>
               {/* Phones: the key figures without scrolling sideways (the other columns repeat them). */}
               <span

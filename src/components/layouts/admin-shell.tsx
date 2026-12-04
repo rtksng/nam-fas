@@ -42,11 +42,12 @@ export function AdminShell({ admin, settings, defaultSidebarOpen = true, signOut
             data-slot="sidebar-inset"
             className="relative flex min-h-svh w-full min-w-0 flex-1 flex-col bg-background md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:min-h-[calc(100svh-1rem)] md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm md:peer-data-[variant=inset]:ring-1 md:peer-data-[variant=inset]:ring-foreground/5 md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2"
           >
-            <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur-sm md:rounded-t-xl md:px-4">
+            <header className="sticky top-0 z-20 flex min-h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-3 py-2 backdrop-blur-sm md:rounded-t-xl md:px-4">
               <SidebarTrigger className="-ml-1 size-8" />
               <Separator orientation="vertical" className="mx-1 data-vertical:h-5 data-vertical:self-center" />
               <AppBreadcrumbs />
-              <div className="ml-auto flex items-center gap-2">
+              {/* Never squeezed by a long breadcrumb (the breadcrumb wraps instead). */}
+              <div className="ml-auto flex shrink-0 items-center gap-2">
                 <UserMenu name={admin.name} email={admin.email} signOutAction={signOutAction} />
               </div>
             </header>

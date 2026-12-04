@@ -44,6 +44,7 @@ export function ProductDetailPage({ productId }: { productId: string }) {
       return (
         <EmptyState
           icon={PackageSearch}
+          titleAs="h1"
           title="This product could not be found"
           description="It may have been removed, or the link may be wrong."
           action={
@@ -56,6 +57,7 @@ export function ProductDetailPage({ productId }: { productId: string }) {
     }
     return (
       <ErrorState
+        titleAs="h1"
         title="This product could not be loaded"
         error={query.error}
         onRetry={() => void query.refetch()}

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { IDEMPOTENCY } from "@/config/constants";
-import type { Tx } from "@/lib/db";
+import type { Db, Tx } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { sha256Hex } from "@/lib/security/request";
 
@@ -87,8 +87,8 @@ export async function runIdempotent<T>(
   return { data, replayed: false, status: successStatus };
 }
 
-/** Deletes expired idempotency records (called opportunistically). */
-export async function purgeExpiredIdempotencyRecords(tx: Tx): Promise<number> {
-  const result = await tx.idempotencyRecord.deleteMany({ where: { expiresAt: { lt: new Date() } } });
+/** Deletes expired idempotency records (the admin app's checkout worker, once an hour). */
+export async function purgeExpiredIdempotencyRecords(client: Db): Promise<number> {
+  const result = await client.idempotencyRecord.deleteMany({ where: { expiresAt: { lt: new Date() } } });
   return result.count;
 }

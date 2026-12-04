@@ -24,9 +24,7 @@ export function InventoryItemHeader({
       {/* Decorative: the name is right next to it. */}
       <ImageThumb src={item.thumbnailUrl} alt="" size={size} />
       <div className="flex min-w-0 flex-col gap-1">
-        <p className="truncate font-medium text-foreground" title={name}>
-          {name}
-        </p>
+        <p className="font-medium break-words text-foreground">{name}</p>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
           <span className="font-mono">{item.sku}</span>
           <span aria-hidden="true">·</span>

@@ -34,15 +34,17 @@ const DAY_MS = 24 * HOUR_MS;
  */
 async function codeEmailHeldReason(toEmail: string): Promise<string | null> {
   const now = Date.now();
-  const sentSince = (ms: number, where: Prisma.EmailMessageWhereInput = {}) =>
-    db.emailMessage.count({
-      where: { type: "CUSTOMER_CODE", status: "SENT", sentAt: { gte: new Date(now - ms) }, ...where },
-    });
-  const [hour, day, recipient] = await Promise.all([
-    sentSince(HOUR_MS),
-    sentSince(DAY_MS),
-    sentSince(DAY_MS, { toEmail: { equals: toEmail, mode: "insensitive" } }),
-  ]);
+  // One read of the last day's sent codes (the partial index email_messages_sent_codes_idx holds exactly
+  // these). The address is compared exactly, case aside: never as a LIKE pattern, where "_" would match
+  // any character and count other people's codes.
+  const rows = await db.$queryRaw<{ hour: number; day: number; recipient: number }[]>`
+    SELECT count(*) FILTER (WHERE sent_at >= ${new Date(now - HOUR_MS).toISOString()}::timestamptz)::int AS hour,
+           count(*)::int AS day,
+           count(*) FILTER (WHERE lower(to_email) = lower(${toEmail}))::int AS recipient
+      FROM email_messages
+     WHERE type = 'CUSTOMER_CODE' AND status = 'SENT'
+       AND sent_at >= ${new Date(now - DAY_MS).toISOString()}::timestamptz`;
+  const { hour = 0, day = 0, recipient = 0 } = rows[0] ?? {};
   let reason: string | null = null;
   if (hour >= CODE_EMAIL_SEND_LIMITS.allPerHour || day >= CODE_EMAIL_SEND_LIMITS.allPerDay) {
     reason = "Held back: more sign-in codes were asked for than the website ever lets through.";

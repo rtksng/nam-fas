@@ -37,19 +37,26 @@ export async function removeUnusedUploads(now: Date = new Date()): Promise<{ del
     take: BATCH,
   });
   const storage = getStorage();
-  const result = { deleted: 0, inUse: 0 };
+  const result = { deleted: 0, inUse: 0, failed: 0 };
   for (const upload of due) {
-    if (await isInUse(upload.key)) {
-      result.inUse += 1;
-    } else {
-      // Files first: a record dropped before a failed delete would leave them unknown again.
-      await storage.delete(upload.key);
-      if (upload.thumbnailKey) await storage.delete(upload.thumbnailKey);
-      result.deleted += 1;
+    // One upload that cannot be removed (storage down for a moment) keeps its record for the next run and
+    // never holds up the others: they are oldest first, so it would otherwise block every run.
+    try {
+      if (await isInUse(upload.key)) {
+        result.inUse += 1;
+      } else {
+        // Files first: a record dropped before a failed delete would leave them unknown again.
+        await storage.delete(upload.key);
+        if (upload.thumbnailKey) await storage.delete(upload.thumbnailKey);
+        result.deleted += 1;
+      }
+      await db.pendingUpload.deleteMany({ where: { key: upload.key } });
+    } catch (error) {
+      result.failed += 1;
+      logger.warn("an unused upload could not be removed; it is tried again next hour", { key: upload.key, error });
     }
-    await db.pendingUpload.deleteMany({ where: { key: upload.key } });
   }
-  if (result.deleted > 0) logger.info("unused uploads deleted", result);
+  if (result.deleted > 0 || result.failed > 0) logger.info("unused uploads deleted", result);
   return result;
 }
 

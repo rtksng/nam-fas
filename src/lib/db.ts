@@ -10,13 +10,31 @@ export type Tx = Prisma.TransactionClient;
 /** Either the root client or a transaction client. */
 export type Db = PrismaClient | Tx;
 
+/**
+ * Server-side limits of every app connection. No statement of the apps runs anywhere near 30 seconds
+ * (the slowest, a year's dashboard on 40,000 orders, takes about half a second), so one that does is
+ * stuck and is stopped instead of holding a pooled connection; a transaction left open and idle for a
+ * minute (its request gone) is ended so its row locks are released. Backups and migrations use their own
+ * connections and are not affected.
+ */
+export const SESSION_LIMITS = {
+  statementTimeoutMs: 30_000,
+  idleInTransactionTimeoutMs: 60_000,
+} as const;
+
 function createPrismaClient(): PrismaClient {
   const env = getEnv();
   const adapter = new PrismaPg({
     connectionString: env.DATABASE_URL,
     max: env.DATABASE_POOL_MAX,
     // adapter-pg mis-reads timestamptz unless the session time zone is UTC.
-    options: "-c TimeZone=UTC",
+    options: [
+      "-c TimeZone=UTC",
+      `-c statement_timeout=${SESSION_LIMITS.statementTimeoutMs}`,
+      `-c idle_in_transaction_session_timeout=${SESSION_LIMITS.idleInTransactionTimeoutMs}`,
+    ].join(" "),
+    // Names the app in pg_stat_activity (which app holds which connections).
+    application_name: `nam-fas-${env.APP_SURFACE}`,
     // The pg pool waits forever for a free connection by default.
     connectionTimeoutMillis: 10_000,
     idleTimeoutMillis: 30_000,

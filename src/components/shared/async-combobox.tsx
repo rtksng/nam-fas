@@ -124,9 +124,10 @@ export function AsyncCombobox<T>({
             disabled={disabled}
             // `flex-1 min-w-0` replaces the base `shrink-0`, so the trigger shrinks and the clear
             // button stays inside narrow containers.
-            className="h-auto min-h-9 w-full min-w-0 flex-1 justify-between px-3 py-1.5 font-normal"
+            className="h-auto min-h-9 w-full min-w-0 flex-1 justify-between px-3 py-1.5 font-normal whitespace-normal"
           >
-            <span className={cn("min-w-0 flex-1 truncate text-left", value === null && "text-muted-foreground")}>
+            {/* Long names wrap (never cut short): the trigger grows instead. */}
+            <span className={cn("min-w-0 flex-1 text-left break-words", value === null && "text-muted-foreground")}>
               {value === null ? placeholder : renderValue(value)}
             </span>
             <ChevronsUpDownIcon className="size-4 shrink-0 opacity-50" aria-hidden />
@@ -134,6 +135,8 @@ export function AsyncCombobox<T>({
         </PopoverTrigger>
         <PopoverContent
           align="start"
+          // The pop-up is a dialog (Radix): it needs a name of its own (WCAG 4.1.2).
+          aria-label={aria["aria-label"] ?? searchPlaceholder ?? "Search"}
           className={cn("w-(--radix-popover-trigger-width) min-w-72 p-0", contentClassName)}
         >
           <Command shouldFilter={false}>

@@ -1034,28 +1034,33 @@ export async function searchSellableVariants(query: SearchSellableVariantsQuery)
     rank = Prisma.sql`(v.sku = ${exact}) DESC, (p.sku = ${exact}) DESC,`;
   }
   const limit = Math.min(Math.max(query.limit, 1), PRODUCT_LIMITS.maxSellableSearchResults);
+  // The matches are ranked and cut to `limit` first; only those few then look up their thumbnail.
   const rows = await db.$queryRaw<SellableVariantRow[]>`
-    SELECT v.id AS variant_id, v.product_id, v.name AS variant_name, v.sku, v.is_default,
-           v.cost_price AS variant_cost_price, v.selling_price AS variant_selling_price,
-           p.product_code, p.name AS product_name, p.status::text AS product_status,
-           p.cost_price, p.mrp, p.selling_price, p.discount_type::text AS discount_type, p.discount_value,
-           p.tax_rate_bps, p.hsn_code,
-           COALESCE(i.available_quantity, 0) AS available,
-           img.storage_key, img.thumbnail_key
-      FROM product_variants v
-      JOIN products p ON p.id = v.product_id
-      LEFT JOIN inventory i ON i.variant_id = v.id
+    SELECT m.*, img.storage_key, img.thumbnail_key
+      FROM (
+        SELECT v.id AS variant_id, v.product_id, v.name AS variant_name, v.sku, v.is_default,
+               v.cost_price AS variant_cost_price, v.selling_price AS variant_selling_price,
+               p.product_code, p.name AS product_name, p.status::text AS product_status,
+               p.cost_price, p.mrp, p.selling_price, p.discount_type::text AS discount_type, p.discount_value,
+               p.tax_rate_bps, p.hsn_code,
+               COALESCE(i.available_quantity, 0) AS available,
+               row_number() OVER (ORDER BY ${rank} lower(p.name), p.id, v.sort_order, v.created_at, v.id) AS position
+          FROM product_variants v
+          JOIN products p ON p.id = v.product_id
+          LEFT JOIN inventory i ON i.variant_id = v.id
+         WHERE ${Prisma.join(conditions, " AND ")}
+         ORDER BY position
+         LIMIT ${limit}
+      ) m
       LEFT JOIN LATERAL (
         SELECT pi.storage_key, pi.thumbnail_key
           FROM product_images pi
-         WHERE pi.product_id = v.product_id
-         ORDER BY CASE WHEN pi.variant_id = v.id THEN 0 WHEN pi.variant_id IS NULL THEN 1 ELSE 2 END,
+         WHERE pi.product_id = m.product_id
+         ORDER BY CASE WHEN pi.variant_id = m.variant_id THEN 0 WHEN pi.variant_id IS NULL THEN 1 ELSE 2 END,
                   pi.sort_order, pi.created_at, pi.id
          LIMIT 1
       ) img ON true
-     WHERE ${Prisma.join(conditions, " AND ")}
-     ORDER BY ${rank} lower(p.name), p.id, v.sort_order, v.created_at, v.id
-     LIMIT ${limit}`;
+     ORDER BY m.position`;
 
   const storage = getStorage();
   return rows.map((row) => {

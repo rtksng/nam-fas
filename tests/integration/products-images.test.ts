@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UPLOAD_LIMITS } from "@/config/constants";
 import type { ServiceContext } from "@/lib/api/handler";
 import { db } from "@/lib/db";
+import { getStorage } from "@/lib/storage";
 import { BusinessRuleError, ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { reorderProductImagesSchema } from "@/modules/products/products.schemas";
 import { deleteProductImage, getProduct, reorderProductImages } from "@/modules/products/products.service";
@@ -345,12 +346,37 @@ describe("unused uploads", () => {
       data: { createdAt: old },
     });
 
-    expect(await removeUnusedUploads()).toEqual({ deleted: 1, inUse: 1 });
+    expect(await removeUnusedUploads()).toEqual({ deleted: 1, inUse: 1, failed: 0 });
     expect(await storedFilesExist(forgotten.key)).toEqual([false, false]);
     expect(await storedFilesExist(attached.key)).toEqual([true, true]);
     expect(await storedFilesExist(recent.key)).toEqual([true, true]);
     expect((await db.pendingUpload.findMany({ select: { key: true } })).map((row) => row.key)).toEqual([recent.key]);
     // Nothing left to do.
-    expect(await removeUnusedUploads()).toEqual({ deleted: 0, inUse: 0 });
+    expect(await removeUnusedUploads()).toEqual({ deleted: 0, inUse: 0, failed: 0 });
+  });
+
+  it("go on past one that cannot be removed, which is kept for the next run", async () => {
+    const stuck = await uploadProductImage();
+    const fine = await uploadProductImage();
+    const old = new Date(Date.now() - (UNUSED_UPLOAD_HOURS * 60 + 1) * 60_000);
+    // The stuck one is the oldest, so it comes first.
+    await db.pendingUpload.update({ where: { key: stuck.key }, data: { createdAt: new Date(old.getTime() - 60_000) } });
+    await db.pendingUpload.update({ where: { key: fine.key }, data: { createdAt: old } });
+    const storage = getStorage();
+    const realDelete = storage.delete.bind(storage);
+    const spy = vi.spyOn(storage, "delete").mockImplementation(async (key: string) => {
+      if (key === stuck.key) throw new Error("storage unavailable");
+      return realDelete(key);
+    });
+    try {
+      expect(await removeUnusedUploads()).toEqual({ deleted: 1, inUse: 0, failed: 1 });
+    } finally {
+      spy.mockRestore();
+    }
+    expect(await storedFilesExist(fine.key)).toEqual([false, false]);
+    expect((await db.pendingUpload.findMany({ select: { key: true } })).map((row) => row.key)).toEqual([stuck.key]);
+    // Next run, with the storage back, it goes too.
+    expect(await removeUnusedUploads()).toEqual({ deleted: 1, inUse: 0, failed: 0 });
+    expect(await db.pendingUpload.count()).toBe(0);
   });
 });

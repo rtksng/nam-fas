@@ -18,6 +18,7 @@ export function OrderNotFound() {
       <EmptyState
         className="max-w-xl"
         icon={SearchX}
+        titleAs="h1"
         title="Order not found"
         description="This order does not exist or the link is incomplete. Check the link, or find the order in the orders list."
         action={

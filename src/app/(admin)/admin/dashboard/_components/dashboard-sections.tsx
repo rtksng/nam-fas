@@ -51,7 +51,7 @@ export function SalesProfitSection({ finance, rangeLabel }: { finance?: Dashboar
       title="Sales & profit"
       caption={rangeLabel ? `Orders placed ${rangeLabel}` : "Orders placed in this period"}
     >
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 *:min-w-0 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           title="Total sales"
           icon={IndianRupee}
@@ -97,7 +97,7 @@ export function MoneySection({ finance, rangeLabel }: { finance?: DashboardFinan
     <MetricSection id="dashboard-money" title="Money" caption="Payments, refunds and what is still owed to you">
       <div className="flex flex-col gap-2">
         <GroupLabel>{rangeLabel ? `In this period · ${rangeLabel}` : "In this period"}</GroupLabel>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 *:min-w-0 sm:grid-cols-2 lg:grid-cols-3">
           <StatCard
             title="Payments received"
             icon={Banknote}
@@ -131,7 +131,7 @@ export function MoneySection({ finance, rangeLabel }: { finance?: DashboardFinan
       </div>
       <div className="flex flex-col gap-2">
         <GroupLabel>Still owed to you · right now (not affected by the dates)</GroupLabel>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 *:min-w-0 sm:grid-cols-2 lg:grid-cols-3">
           <StatCard
             title="Pending payments"
             icon={Clock}

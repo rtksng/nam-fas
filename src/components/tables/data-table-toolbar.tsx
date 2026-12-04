@@ -180,13 +180,13 @@ export function DataTableFilterSelect<V extends string = string>({
       {/* Comboboxes do not take their name from content: label explicitly; the content is read as the value. */}
       <SelectTrigger
         aria-label={label}
-        className={cn("w-full min-w-40 sm:w-auto", value && "border-primary/40 bg-primary/5", className)}
+        className={cn("w-full min-w-40 sm:w-auto", value && "border-primary bg-primary/5", className)}
       >
-        <span className="flex min-w-0 items-center gap-1.5">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
           <span className="shrink-0 text-muted-foreground">{label}:</span>
           {/* Explicit text so the current choice is also in the server-rendered HTML. */}
           {/* A value without an option (still loading, or from an old link) never shows its raw id. */}
-          <SelectValue className="truncate">
+          <SelectValue className="min-w-0 break-words">
             {value === undefined ? allLabel : (selected?.label ?? "Selected")}
           </SelectValue>
         </span>

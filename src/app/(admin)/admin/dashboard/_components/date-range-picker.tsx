@@ -55,18 +55,21 @@ export function DateRangePicker({ selection, range, today, timeZone, isUpdating,
       ) : null}
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            className="h-9 max-w-full justify-start gap-2"
-            aria-label={`Date range: ${title}, ${dates}`}
-          >
+          {/* The name comes from the words shown (WCAG 2.5.3), with "Date range" before them for screen readers. */}
+          <Button variant="outline" className="h-auto min-h-9 max-w-full justify-start gap-2 whitespace-normal">
             <CalendarDays className="text-muted-foreground" aria-hidden="true" />
+            <span className="sr-only">Date range: </span>
             <span className="font-medium">{title}</span>
-            <span className="hidden truncate font-normal text-muted-foreground sm:inline">{dates}</span>
+            <span className="sr-only">, </span>
+            <span className="font-normal text-muted-foreground max-sm:sr-only">{dates}</span>
             <ChevronDown className="ml-auto text-muted-foreground" aria-hidden="true" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] gap-0 p-0">
+        <PopoverContent
+          align="end"
+          aria-label="Choose the date range"
+          className="w-80 max-w-[calc(100vw-2rem)] gap-0 p-0"
+        >
           <RangeOptions
             selection={selection}
             range={range}

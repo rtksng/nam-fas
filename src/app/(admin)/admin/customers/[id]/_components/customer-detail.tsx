@@ -134,7 +134,7 @@ export function CustomerDetail({ customerId }: { customerId: string }) {
         />
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
+      <div className="grid gap-6 *:min-w-0 lg:grid-cols-3 lg:items-start">
         <div className="flex min-w-0 flex-col gap-6 lg:order-last">
           <SectionCard
             title="Contact details"
@@ -201,7 +201,7 @@ function CustomerDetailSkeleton() {
           <Skeleton key={index} className="h-28 rounded-xl" />
         ))}
       </div>
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-6 *:min-w-0 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:order-last">
           <CardSkeleton lines={4} />
           <CardSkeleton lines={3} />

@@ -446,6 +446,29 @@ describe("cancelling and re-issuing invoices", () => {
     expect((await query({ search: issued[2]!.invoiceNumber })).data.map((row) => row.id)).toEqual([issued[2]!.id]);
   });
 
+  it("searches invoices by customer name in any case, with % and _ matched literally", async () => {
+    const ctx = await adminContext();
+    await gstSettings();
+    const plain = await makeInvoiceOrder({ customerId: (await makeCustomer({ name: "Asha Rao" })).id });
+    const odd = await makeInvoiceOrder({ customerId: (await makeCustomer({ name: "Asha_Rao 100%" })).id });
+    const plainInvoice = (await issueInvoice(plain.id, ctx)).data;
+    const oddInvoice = (await issueInvoice(odd.id, ctx)).data;
+    const ids = async (search: string) =>
+      (await listAllInvoices({ page: 1, pageSize: 10, search } as Parameters<typeof listAllInvoices>[0])).data.map(
+        (row) => row.id,
+      );
+
+    expect(await ids("ASHA")).toEqual([oddInvoice.id, plainInvoice.id]);
+    expect(await ids("a_r")).toEqual([oddInvoice.id]);
+    expect(await ids("%")).toEqual([oddInvoice.id]);
+    expect(await ids("INV_")).toEqual([]);
+    // An invoice found both by its number and by its order is listed once.
+    const both = await listAllInvoices({ page: 1, pageSize: 10, search: oddInvoice.invoiceNumber } as Parameters<
+      typeof listAllInvoices
+    >[0]);
+    expect(both.meta.total).toBe(1);
+  });
+
   it("lists nothing for an order without invoices and rejects unknown ids", async () => {
     const ctx = await adminContext();
     const order = await makeInvoiceOrder({ status: "PENDING" });

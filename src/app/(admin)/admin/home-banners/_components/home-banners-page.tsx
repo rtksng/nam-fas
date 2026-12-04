@@ -120,14 +120,14 @@ export function HomeBannersPage() {
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="truncate font-medium">{banner.title}</p>
+                  <p className="min-w-0 font-medium break-words">{banner.title}</p>
                   {banner.isActive ? <Badge variant="secondary">Shown</Badge> : <Badge variant="outline">Hidden</Badge>}
                 </div>
                 {banner.subtitle ? (
-                  <p className="line-clamp-2 text-sm text-muted-foreground">{banner.subtitle}</p>
+                  <p className="text-sm break-words text-muted-foreground">{banner.subtitle}</p>
                 ) : null}
-                <p className="truncate text-xs text-muted-foreground">
-                  “{banner.buttonLabel}” opens <span className="font-mono">{banner.linkUrl}</span>
+                <p className="text-xs break-words text-muted-foreground">
+                  “{banner.buttonLabel}” opens <span className="font-mono wrap-anywhere">{banner.linkUrl}</span>
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1 sm:flex-col sm:items-stretch lg:flex-row lg:items-center">

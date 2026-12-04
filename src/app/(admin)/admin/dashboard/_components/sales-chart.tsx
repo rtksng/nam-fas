@@ -70,7 +70,8 @@ function DayTooltip({
 function DailyBars({ series, metric }: { series: DashboardSalesPoint[]; metric: Metric }) {
   return (
     <ChartContainer config={chartConfig} className={cn("aspect-auto w-full", CHART_HEIGHT)}>
-      <BarChart data={series} margin={{ top: 8, right: 4, bottom: 0, left: 0 }} accessibilityLayer>
+      {/* Room on the left for the amounts to grow with wider letter spacing (WCAG 1.4.12) without being cut. */}
+      <BarChart data={series} margin={{ top: 8, right: 4, bottom: 0, left: 16 }} accessibilityLayer>
         <CartesianGrid vertical={false} />
         <XAxis
           dataKey="date"

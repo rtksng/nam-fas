@@ -3,14 +3,14 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 
 import { getEnv } from "@/config/env";
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import type { EmailType } from "@/generated/prisma/enums";
 import type { ServiceContext } from "@/lib/api/handler";
 import { pageMeta, pageToSkipTake, type Paginated } from "@/lib/api/pagination";
 import { db, withTransaction } from "@/lib/db";
 import { getEmailTransport } from "@/lib/email/mailer";
 import { BusinessRuleError, NotFoundError } from "@/lib/errors";
-import { escapeLikePattern } from "@/lib/like-pattern";
+import { containsLikePattern } from "@/lib/like-pattern";
 import { recordAudit } from "@/modules/audit/audit.service";
 import { getSettings } from "@/modules/settings/settings.service";
 
@@ -69,34 +69,52 @@ function toDto(row: MessageRow): EmailMessageDto {
   };
 }
 
+/**
+ * The log's emails as (id, created_at) rows, for paging and counting. A search matches the address or the
+ * order number: two index searches put together (the address's trigram index, and the emails of the orders
+ * whose number matches), never a pass over the whole log.
+ */
+function emailLogRows(query: ListEmailsQuery): Prisma.Sql {
+  const filters: Prisma.Sql[] = [];
+  if (query.status) filters.push(Prisma.sql`e.status = ${query.status}::"EmailStatus"`);
+  if (query.type) filters.push(Prisma.sql`e.type = ${query.type}::"EmailType"`);
+  if (query.orderId) filters.push(Prisma.sql`e.order_id = ${query.orderId}::uuid`);
+  const where = (match?: Prisma.Sql) => {
+    const all = match ? [...filters, match] : filters;
+    return all.length > 0 ? Prisma.join(all, " AND ") : Prisma.sql`TRUE`;
+  };
+  if (!query.search) return Prisma.sql`SELECT e.id, e.created_at FROM email_messages e WHERE ${where()}`;
+  const pattern = containsLikePattern(query.search);
+  return Prisma.sql`
+    SELECT e.id, e.created_at FROM email_messages e WHERE ${where(Prisma.sql`e.to_email ILIKE ${pattern}`)}
+    UNION
+    SELECT e.id, e.created_at FROM email_messages e JOIN orders o ON o.id = e.order_id
+     WHERE ${where(Prisma.sql`o.order_number ILIKE ${pattern}`)}`;
+}
+
 /** The email log, newest first. */
 export async function listEmailMessages(query: ListEmailsQuery): Promise<Paginated<EmailMessageDto>> {
-  const search = query.search ? escapeLikePattern(query.search) : null;
-  const where: Prisma.EmailMessageWhereInput = {
-    ...(query.status ? { status: query.status } : {}),
-    ...(query.type ? { type: query.type as EmailType } : {}),
-    ...(query.orderId ? { orderId: query.orderId } : {}),
-    ...(search
-      ? {
-          OR: [
-            { toEmail: { contains: search, mode: "insensitive" } },
-            { order: { orderNumber: { contains: search, mode: "insensitive" } } },
-          ],
-        }
-      : {}),
-  };
   const { skip, take } = pageToSkipTake(query.page, query.pageSize);
-  const [total, rows] = await Promise.all([
-    db.emailMessage.count({ where }),
-    db.emailMessage.findMany({
-      where,
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      skip,
-      take,
-      select: messageSelect,
-    }),
+  const rows = emailLogRows(query);
+  const [countRows, idRows] = await Promise.all([
+    db.$queryRaw<{ total: number }[]>`SELECT count(*)::int AS total FROM (${rows}) found`,
+    db.$queryRaw<{ id: string }[]>`
+      SELECT found.id FROM (${rows}) found
+      ORDER BY found.created_at DESC, found.id DESC
+      LIMIT ${take} OFFSET ${skip}`,
   ]);
-  return { data: rows.map(toDto), meta: pageMeta(query.page, query.pageSize, total) };
+  const meta = pageMeta(query.page, query.pageSize, Number(countRows[0]?.total ?? 0));
+  const ids = idRows.map((row) => row.id);
+  if (ids.length === 0) return { data: [], meta };
+  const found = await db.emailMessage.findMany({ where: { id: { in: ids } }, select: messageSelect });
+  const byId = new Map(found.map((row) => [row.id, row]));
+  return {
+    data: ids.flatMap((id) => {
+      const row = byId.get(id);
+      return row ? [toDto(row)] : [];
+    }),
+    meta,
+  };
 }
 
 /** Whether sending is set up, and which kinds of email are switched on. */

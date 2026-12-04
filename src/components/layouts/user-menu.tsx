@@ -40,21 +40,23 @@ export function UserMenu({ name, email, signOutAction }: UserMenuProps) {
       <form ref={signOutForm} action={signOutAction} hidden />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" className="h-9 gap-2 rounded-full pr-2 pl-1">
+          <Button variant="ghost" className="h-auto min-h-9 gap-2 rounded-full py-1 pr-2 pl-1 whitespace-normal">
             <Avatar size="sm" className="after:hidden">
               <AvatarFallback className="bg-primary/10 text-[0.7rem] font-semibold text-primary">
                 {initialsOf(displayName)}
               </AvatarFallback>
             </Avatar>
-            <span className="hidden max-w-40 truncate text-sm font-medium sm:inline">{displayName}</span>
+            <span className="hidden max-w-40 text-left text-sm leading-tight font-medium break-words sm:inline">
+              {displayName}
+            </span>
             <ChevronDown className="text-muted-foreground" />
             <span className="sr-only">Account menu</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64">
           <DropdownMenuLabel className="flex flex-col gap-0.5 px-2 py-1.5">
-            <span className="truncate text-sm font-medium text-foreground">{displayName}</span>
-            <span className="truncate text-xs font-normal text-muted-foreground">{email}</span>
+            <span className="text-sm font-medium break-words text-foreground">{displayName}</span>
+            <span className="text-xs font-normal wrap-anywhere text-muted-foreground">{email}</span>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>

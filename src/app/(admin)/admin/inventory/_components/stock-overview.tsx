@@ -300,9 +300,7 @@ function buildColumns(actions: {
             {/* Decorative: the name is right next to it. */}
             <ImageThumb src={item.thumbnailUrl} alt="" size="sm" />
             <div className="flex min-w-0 flex-col gap-0.5">
-              <span className="max-w-60 truncate font-medium text-foreground" title={name}>
-                {name}
-              </span>
+              <span className="max-w-60 font-medium break-words text-foreground">{name}</span>
               <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
                 <span className="font-mono">{item.sku}</span>
                 <span aria-hidden="true">·</span>

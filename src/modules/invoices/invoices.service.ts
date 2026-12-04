@@ -1,12 +1,13 @@
 import "server-only";
 
-import type { InvoiceStatus, Prisma } from "@/generated/prisma/client";
+import { type InvoiceStatus, Prisma } from "@/generated/prisma/client";
 import type { ServiceContext } from "@/lib/api/handler";
 import { pageMeta, pageToSkipTake, type Paginated } from "@/lib/api/pagination";
 import { endOfZonedDayExclusive, startOfZonedDay } from "@/lib/datetime";
 import { db, type Tx, withTransaction } from "@/lib/db";
 import { BusinessRuleError, ConflictError, InvalidStateTransitionError, NotFoundError } from "@/lib/errors";
 import { isUniqueViolation } from "@/lib/errors/prisma";
+import { containsLikePattern } from "@/lib/like-pattern";
 import { type IdempotencyContext, type IdempotentResult, runIdempotent } from "@/lib/idempotency";
 import { formatINR } from "@/lib/money";
 import { nextSequenceValue } from "@/lib/sequences";
@@ -355,41 +356,63 @@ export async function cancelInvoice(invoiceId: string, input: CancelInvoice, ctx
 }
 
 /**
+ * The list's invoices as (id, issued_at) rows, for paging and counting. A search matches the invoice
+ * number, or the order number or customer name of its order: index searches put together (trigram
+ * indexes on both tables), never a pass over every invoice and order.
+ */
+async function invoiceListRows(query: ListInvoicesQuery): Promise<Prisma.Sql> {
+  const filters: Prisma.Sql[] = [];
+  if (query.status) filters.push(Prisma.sql`i.status = ${query.status}::"InvoiceStatus"`);
+  if (query.from || query.to) {
+    const { timeZone } = await getSettings();
+    if (query.from) {
+      filters.push(Prisma.sql`i.issued_at >= ${startOfZonedDay(query.from, timeZone).toISOString()}::timestamptz`);
+    }
+    if (query.to) {
+      filters.push(Prisma.sql`i.issued_at < ${endOfZonedDayExclusive(query.to, timeZone).toISOString()}::timestamptz`);
+    }
+  }
+  const where = (match?: Prisma.Sql) => {
+    const all = match ? [...filters, match] : filters;
+    return all.length > 0 ? Prisma.join(all, " AND ") : Prisma.sql`TRUE`;
+  };
+  if (!query.search) return Prisma.sql`SELECT i.id, i.issued_at FROM invoices i WHERE ${where()}`;
+  const pattern = containsLikePattern(query.search);
+  return Prisma.sql`
+    SELECT i.id, i.issued_at FROM invoices i WHERE ${where(Prisma.sql`i.invoice_number ILIKE ${pattern}`)}
+    UNION
+    SELECT i.id, i.issued_at FROM invoices i JOIN orders o ON o.id = i.order_id
+     WHERE ${where(Prisma.sql`(o.order_number ILIKE ${pattern} OR o.customer_name ILIKE ${pattern})`)}`;
+}
+
+/**
  * Every invoice, a page at a time, newest first (GET /invoices without `orderId`): by status, issue
  * date (business days, inclusive) and invoice number, order number or customer name.
  */
 export async function listAllInvoices(query: ListInvoicesQuery): Promise<Paginated<InvoiceListRowDto>> {
-  const where: Prisma.InvoiceWhereInput = {};
-  if (query.status) where.status = query.status;
-  if (query.from || query.to) {
-    const { timeZone } = await getSettings();
-    where.issuedAt = {
-      ...(query.from ? { gte: startOfZonedDay(query.from, timeZone) } : {}),
-      ...(query.to ? { lt: endOfZonedDayExclusive(query.to, timeZone) } : {}),
-    };
-  }
-  if (query.search) {
-    const contains = { contains: query.search, mode: "insensitive" as const };
-    where.OR = [
-      { invoiceNumber: contains },
-      { order: { orderNumber: contains } },
-      { order: { customerName: contains } },
-    ];
-  }
   const { skip, take } = pageToSkipTake(query.page, query.pageSize);
-  const [rows, total] = await Promise.all([
-    db.invoice.findMany({
-      where,
-      orderBy: [{ issuedAt: "desc" }, { id: "desc" }],
-      skip,
-      take,
-      select: { ...invoiceSummarySelect, order: { select: { orderNumber: true, customerName: true } } },
-    }),
-    db.invoice.count({ where }),
+  const rows = await invoiceListRows(query);
+  const [countRows, idRows] = await Promise.all([
+    db.$queryRaw<{ total: number }[]>`SELECT count(*)::int AS total FROM (${rows}) found`,
+    db.$queryRaw<{ id: string }[]>`
+      SELECT found.id FROM (${rows}) found
+      ORDER BY found.issued_at DESC, found.id DESC
+      LIMIT ${take} OFFSET ${skip}`,
   ]);
+  const meta = pageMeta(query.page, query.pageSize, Number(countRows[0]?.total ?? 0));
+  const ids = idRows.map((row) => row.id);
+  if (ids.length === 0) return { data: [], meta };
+  const found = await db.invoice.findMany({
+    where: { id: { in: ids } },
+    select: { ...invoiceSummarySelect, order: { select: { orderNumber: true, customerName: true } } },
+  });
+  const byId = new Map(found.map((row) => [row.id, row]));
   return {
-    data: rows.map((row) => ({ ...toSummaryDto(row, row.order.orderNumber), customerName: row.order.customerName })),
-    meta: pageMeta(query.page, query.pageSize, total),
+    data: ids.flatMap((id) => {
+      const row = byId.get(id);
+      return row ? [{ ...toSummaryDto(row, row.order.orderNumber), customerName: row.order.customerName }] : [];
+    }),
+    meta,
   };
 }
 

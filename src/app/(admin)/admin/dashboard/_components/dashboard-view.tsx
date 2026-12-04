@@ -127,7 +127,7 @@ function DashboardContent({ data }: { data: DashboardData | undefined }) {
         <>
           <SalesProfitSection finance={data?.finance} rangeLabel={rangeLabel} />
           <MoneySection finance={data?.finance} rangeLabel={rangeLabel} />
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid gap-6 *:min-w-0 lg:grid-cols-3">
             <SalesChartCard series={data?.salesSeries} rangeLabel={rangeLabel} className="lg:col-span-2" />
             <OrderStatusOverview
               orders={data?.orders}
@@ -136,7 +136,7 @@ function DashboardContent({ data }: { data: DashboardData | undefined }) {
               rangeLabel={rangeLabel}
             />
           </div>
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid gap-6 *:min-w-0 lg:grid-cols-3">
             <RecentOrdersCard orders={data?.recentOrders} className="lg:col-span-2" />
             <BestSellersCard sellers={data?.bestSellers} rangeLabel={rangeLabel} />
           </div>
@@ -145,7 +145,7 @@ function DashboardContent({ data }: { data: DashboardData | undefined }) {
         <WelcomePanel hasProducts />
       )}
       <LowStockCard items={data?.lowStock} skuCount={data?.inventory.skuCount} />
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-6 *:min-w-0 lg:grid-cols-3">
         <CatalogStockCard catalog={data?.catalog} inventory={data?.inventory} className="lg:col-span-2" />
         <CustomersCard customers={data?.customers} rangeLabel={rangeLabel} />
       </div>

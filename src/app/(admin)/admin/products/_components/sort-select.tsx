@@ -26,10 +26,10 @@ export function SortSelect<S extends string>({
   return (
     <Select value={value} onValueChange={(next) => onChange(next as S)}>
       <SelectTrigger aria-label={label} className={cn("w-full min-w-48 sm:w-auto", className)}>
-        <span className="flex min-w-0 items-center gap-1.5">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
           <ArrowUpDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
           <span className="shrink-0 text-muted-foreground">{label}:</span>
-          <SelectValue className="truncate">{selected?.label ?? value}</SelectValue>
+          <SelectValue className="min-w-0 break-words">{selected?.label ?? value}</SelectValue>
         </span>
       </SelectTrigger>
       <SelectContent position="popper" align="end">

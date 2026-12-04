@@ -64,9 +64,7 @@ export function movementColumns({ showItem = true }: { showItem?: boolean } = {}
             const name = inventoryItemName(row.original);
             return (
               <div className="flex min-w-40 flex-col gap-0.5">
-                <span className="max-w-52 truncate font-medium text-foreground" title={name}>
-                  {name}
-                </span>
+                <span className="max-w-52 font-medium break-words text-foreground">{name}</span>
                 <span className="font-mono text-xs text-muted-foreground">{row.original.sku}</span>
               </div>
             );
@@ -114,9 +112,7 @@ export function movementColumns({ showItem = true }: { showItem?: boolean } = {}
       meta: TIGHT,
       cell: ({ row }) =>
         row.original.reason ? (
-          <span className="line-clamp-2 max-w-48 min-w-36 whitespace-normal" title={row.original.reason}>
-            {row.original.reason}
-          </span>
+          <span className="max-w-48 min-w-36 break-words whitespace-normal">{row.original.reason}</span>
         ) : (
           <span className="text-muted-foreground">—</span>
         ),

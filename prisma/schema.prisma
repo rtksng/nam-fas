@@ -494,6 +494,10 @@ model Customer {
   @@index([email])
   @@index([name])
   @@index([createdAt])
+  /// "Contains" searches of the customers list (pg_trgm; migration 20261203120000_admin_list_performance).
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "customers_name_trgm_idx")
+  @@index([email(ops: raw("gin_trgm_ops"))], type: Gin, map: "customers_email_trgm_idx")
+  @@index([phone(ops: raw("gin_trgm_ops"))], type: Gin, map: "customers_phone_trgm_idx")
   @@map("customers")
 }
 
@@ -741,6 +745,13 @@ model Order {
   @@index([customerId, placedAt])
   @@index([customerPhone])
   @@index([source])
+  /// The list sorted by total. Two partial indexes (the working list, money still due) are in the SQL of
+  /// migration 20261203120000_admin_list_performance only: Prisma leaves partial indexes alone.
+  @@index([grandTotal(sort: Desc), placedAt(sort: Desc), id(sort: Desc)])
+  /// "Contains" searches of the orders list (pg_trgm).
+  @@index([orderNumber(ops: raw("gin_trgm_ops"))], type: Gin, map: "orders_order_number_trgm_idx")
+  @@index([customerName(ops: raw("gin_trgm_ops"))], type: Gin, map: "orders_customer_name_trgm_idx")
+  @@index([customerPhone(ops: raw("gin_trgm_ops"))], type: Gin, map: "orders_customer_phone_trgm_idx")
   @@map("orders")
 }
 
@@ -1413,6 +1424,8 @@ model CodSettlement {
 
   @@index([status])
   @@index([orderId])
+  /// The COD list, newest collection first.
+  @@index([collectedAt(sort: Desc), id(sort: Desc)])
   @@map("cod_settlements")
 }
 
@@ -1474,6 +1487,8 @@ model Invoice {
 
   @@index([orderId])
   @@index([issuedAt])
+  /// "Contains" searches of the invoices list (pg_trgm).
+  @@index([invoiceNumber(ops: raw("gin_trgm_ops"))], type: Gin, map: "invoices_invoice_number_trgm_idx")
   @@map("invoices")
 }
 
@@ -1598,6 +1613,9 @@ model EmailMessage {
   @@index([status, nextAttemptAt])
   @@index([orderId, createdAt])
   @@index([createdAt])
+  /// "Contains" searches of the email log (pg_trgm). The sender's sign-in code limits use a partial index
+  /// (migration 20261203120000_admin_list_performance).
+  @@index([toEmail(ops: raw("gin_trgm_ops"))], type: Gin, map: "email_messages_to_email_trgm_idx")
   @@map("email_messages")
 }
 

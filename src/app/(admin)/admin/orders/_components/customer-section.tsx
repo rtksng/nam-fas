@@ -156,8 +156,8 @@ function CustomerOption({ customer }: { customer: CustomerChoice }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-medium">{customer.name}</span>
-        <span className="truncate text-xs text-muted-foreground">
+        <span className="font-medium break-words">{customer.name}</span>
+        <span className="text-xs wrap-anywhere text-muted-foreground">
           {formatPhone(customer.phone)}
           {customer.email ? ` · ${customer.email}` : ""}
         </span>

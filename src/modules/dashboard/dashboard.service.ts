@@ -77,12 +77,26 @@ const STOCK_ON_SHELF = Prisma.sql`
  * Units customers returned, per order item, from received returns only (the owner's choice, 30 Nov
  * 2026: returned items no longer count as sold). A unit's value is its share of the line (line totals
  * already include the line's share of an order discount); profit likewise, net of GST and cost.
+ * Only returns of orders placed in the period are read (a return belongs to its order's period), so a
+ * month's dashboard never goes through every return ever made.
  */
-const RETURNED_PER_ITEM = Prisma.sql`
+function returnedPerItem(window: ReportWindow): Prisma.Sql {
+  return Prisma.sql`
   SELECT ri.order_item_id, sum(ri.quantity)::int AS quantity
-  FROM order_return_items ri
-  JOIN order_returns r ON r.id = ri.return_id AND r.status = 'RECEIVED'
+  FROM order_returns r
+  JOIN order_return_items ri ON ri.return_id = r.id
+  WHERE r.status = 'RECEIVED'
+    AND r.order_id IN (SELECT o.id FROM orders o WHERE ${inWindow(PLACED_AT, window)})
   GROUP BY ri.order_item_id`;
+}
+
+/**
+ * An order's gross profit before returns: its lines net of GST and cost. The database keeps the order's
+ * totals equal to the sums over its lines (trigger check_order_totals: items_subtotal, order discount,
+ * tax_total and total_cost), so this is Σ(line_total − tax_amount − unit_cost × quantity) without reading
+ * the lines.
+ */
+const ORDER_GROSS_PROFIT = Prisma.sql`(o.items_subtotal - o.order_discount_amount - o.tax_total - o.total_cost)::bigint`;
 
 function effectiveThreshold(defaultThreshold: number): Prisma.Sql {
   return Prisma.sql`COALESCE(i.low_stock_threshold, ${defaultThreshold}::int)`;
@@ -163,33 +177,31 @@ interface OrderAggregateRow {
  * orders yet: left out (as from the working list).
  */
 async function loadOrderAggregates(tx: Tx, window: ReportWindow): Promise<OrderStatusAggregate[]> {
+  // Profit comes from each order's own totals (ORDER_GROSS_PROFIT); only the lines of returned items are
+  // read, to take their share back out.
   const rows = await tx.$queryRaw<OrderAggregateRow[]>`
     WITH period_orders AS (
-      SELECT o.id, o.status, o.grand_total
+      SELECT o.id, o.status, o.grand_total, ${ORDER_GROSS_PROFIT} AS gross_profit
       FROM orders o
       WHERE ${inWindow(PLACED_AT, window)}
         AND o.status <> 'AWAITING_PAYMENT' AND o.payment_expired_at IS NULL
     ),
-    returned AS (${RETURNED_PER_ITEM}),
-    line_profit AS (
+    returned AS (
       SELECT oi.order_id,
-             sum(oi.line_total - oi.tax_amount - oi.unit_cost::bigint * oi.quantity) AS gross_profit,
-             sum(round(oi.line_total::numeric * COALESCE(rt.quantity, 0) / oi.quantity)) AS returned_value,
+             sum(round(oi.line_total::numeric * rt.quantity / oi.quantity)) AS returned_value,
              sum(round(
-               (oi.line_total - oi.tax_amount - oi.unit_cost::bigint * oi.quantity)::numeric
-                 * COALESCE(rt.quantity, 0) / oi.quantity
+               (oi.line_total - oi.tax_amount - oi.unit_cost::bigint * oi.quantity)::numeric * rt.quantity / oi.quantity
              )) AS returned_profit
-      FROM order_items oi
-      JOIN period_orders po ON po.id = oi.order_id
-      LEFT JOIN returned rt ON rt.order_item_id = oi.id
+      FROM (${returnedPerItem(window)}) rt
+      JOIN order_items oi ON oi.id = rt.order_item_id
       GROUP BY oi.order_id
     )
     SELECT po.status::text AS status,
            count(*)::int AS order_count,
-           COALESCE(sum(po.grand_total - COALESCE(lp.returned_value, 0)), 0)::bigint AS grand_total,
-           COALESCE(sum(lp.gross_profit - COALESCE(lp.returned_profit, 0)), 0)::bigint AS gross_profit
+           COALESCE(sum(po.grand_total - COALESCE(rv.returned_value, 0)), 0)::bigint AS grand_total,
+           COALESCE(sum(po.gross_profit - COALESCE(rv.returned_profit, 0)), 0)::bigint AS gross_profit
     FROM period_orders po
-    LEFT JOIN line_profit lp ON lp.order_id = po.id
+    LEFT JOIN returned rv ON rv.order_id = po.id
     GROUP BY po.status`;
   return rows.map((row) => ({
     status: row.status,
@@ -208,7 +220,10 @@ interface CashRow {
   pending_cod: SqlNumber;
 }
 
-/** Cash movements in the period (by their own dates) and the all-time open balances. */
+/**
+ * Cash movements in the period (by their own dates) and the all-time open balances. The open balances
+ * read only orders with money still due (partial index orders_balance_due_idx) and unsettled COD.
+ */
 async function loadCashFigures(tx: Tx, window: ReportWindow) {
   const rows = await tx.$queryRaw<CashRow[]>`
     SELECT
@@ -222,10 +237,10 @@ async function loadCashFigures(tx: Tx, window: ReportWindow) {
           AND ${inWindow(Prisma.sql`pm.paid_at`, window)})::bigint AS cod_collected,
       (SELECT COALESCE(sum(r.amount), 0) FROM refunds r
         WHERE ${inWindow(Prisma.sql`r.refunded_at`, window)})::bigint AS refunds,
-      (SELECT COALESCE(sum(GREATEST(o.grand_total - o.amount_paid, 0)), 0) FROM orders o
-        WHERE o.status IN (${SALES_STATUS_LIST}))::bigint AS pending_payments,
+      (SELECT COALESCE(sum(o.grand_total - o.amount_paid), 0) FROM orders o
+        WHERE o.status IN (${SALES_STATUS_LIST}) AND o.amount_paid < o.grand_total)::bigint AS pending_payments,
       (SELECT COALESCE(sum(cs.collected_amount - cs.settled_amount - cs.deduction_amount), 0) FROM cod_settlements cs
-        WHERE cs.status <> 'SETTLED')::bigint AS pending_cod`;
+        WHERE cs.status IN ('PENDING', 'PARTIALLY_SETTLED'))::bigint AS pending_cod`;
   const row = rows[0];
   return {
     paymentsReceived: toNumber(row?.non_cod_payments) + toNumber(row?.cod_remitted),
@@ -262,8 +277,8 @@ async function loadSalesSeries(tx: Tx, window: ReportWindow): Promise<DashboardS
       FROM orders o
       LEFT JOIN (
         SELECT oi.order_id, sum(round(oi.line_total::numeric * rt.quantity / oi.quantity)) AS returned_value
-        FROM order_items oi
-        JOIN (${RETURNED_PER_ITEM}) rt ON rt.order_item_id = oi.id
+        FROM (${returnedPerItem(window)}) rt
+        JOIN order_items oi ON oi.id = rt.order_item_id
         GROUP BY oi.order_id
       ) ret ON ret.order_id = o.id
       WHERE ${inWindow(PLACED_AT, window)} AND o.status IN (${SALES_STATUS_LIST})
@@ -334,11 +349,12 @@ async function loadBestSellers(tx: Tx, window: ReportWindow): Promise<DashboardB
   const rows = await tx.$queryRaw<BestSellerRow[]>`
     SELECT oi.product_id, p.name AS product_name,
            sum(oi.quantity - COALESCE(rt.quantity, 0))::bigint AS units,
-           sum(oi.line_total - round(oi.line_total::numeric * COALESCE(rt.quantity, 0) / oi.quantity))::bigint AS revenue
+           sum(CASE WHEN rt.quantity IS NULL THEN oi.line_total
+                    ELSE oi.line_total - round(oi.line_total::numeric * rt.quantity / oi.quantity) END)::bigint AS revenue
     FROM order_items oi
     JOIN orders o ON o.id = oi.order_id
     JOIN products p ON p.id = oi.product_id
-    LEFT JOIN (${RETURNED_PER_ITEM}) rt ON rt.order_item_id = oi.id
+    LEFT JOIN (${returnedPerItem(window)}) rt ON rt.order_item_id = oi.id
     WHERE ${inWindow(PLACED_AT, window)} AND o.status IN (${SALES_STATUS_LIST})
     GROUP BY oi.product_id, p.name
     HAVING sum(oi.quantity - COALESCE(rt.quantity, 0)) > 0

@@ -25,6 +25,7 @@ export default function AdminError({ error, retry }: { error: unknown; retry: ()
     <div className="flex flex-1 items-start justify-center pt-6 md:pt-12">
       <ErrorState
         className="max-w-xl"
+        titleAs="h1"
         title="This page could not be loaded"
         message={
           <>

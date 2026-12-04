@@ -61,9 +61,7 @@ function buildColumns({ onPreview, onResend, timeZone }: RowActions): ColumnDef<
         <div className="flex max-w-80 min-w-48 flex-col">
           <span className="font-medium">{EMAIL_TYPE_INFO[row.original.type].label}</span>
           {row.original.subject ? (
-            <span className="truncate text-xs text-muted-foreground" title={row.original.subject}>
-              {row.original.subject}
-            </span>
+            <span className="text-xs break-words text-muted-foreground">{row.original.subject}</span>
           ) : null}
         </div>
       ),
@@ -73,9 +71,7 @@ function buildColumns({ onPreview, onResend, timeZone }: RowActions): ColumnDef<
       header: "Customer",
       cell: ({ row }) => (
         <div className="flex max-w-64 min-w-40 flex-col">
-          <span className="truncate" title={row.original.toEmail}>
-            {row.original.toEmail}
-          </span>
+          <span className="wrap-anywhere">{row.original.toEmail}</span>
           {row.original.orderId && row.original.orderNumber ? (
             <Link
               href={`${ROUTES.orders}/${row.original.orderId}`}
@@ -96,9 +92,7 @@ function buildColumns({ onPreview, onResend, timeZone }: RowActions): ColumnDef<
           <div className="flex max-w-72 min-w-28 flex-col items-start gap-1">
             <StatusBadge kind="email" status={row.original.status} />
             {detail ? (
-              <span className="line-clamp-2 text-xs break-words whitespace-normal text-muted-foreground" title={detail}>
-                {detail}
-              </span>
+              <span className="text-xs break-words whitespace-normal text-muted-foreground">{detail}</span>
             ) : null}
           </div>
         );
@@ -128,7 +122,8 @@ function buildColumns({ onPreview, onResend, timeZone }: RowActions): ColumnDef<
                 size="sm"
                 variant={row.original.status === "FAILED" ? "outline" : "ghost"}
                 onClick={() => onResend(row.original)}
-                aria-label={`Send the ${label} email to ${row.original.toEmail} again`}
+                // Starts with the words shown (WCAG 2.5.3).
+                aria-label={`Send again: the ${label} email to ${row.original.toEmail}`}
               >
                 <RotateCw aria-hidden="true" />
                 <span className="hidden sm:inline">Send again</span>
