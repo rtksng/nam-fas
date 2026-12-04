@@ -8,10 +8,11 @@ import { Rail, RailItem } from "@/components/store/product-rail";
 import { ProductView } from "@/components/store/product/product-view";
 import { RecentlyViewed } from "@/components/store/product/recently-viewed";
 import { PageContainer, SectionHeading } from "@/components/store/section-heading";
-import { eyebrow } from "@/components/store/ui";
+import { eyebrow, pageEnd, productSection } from "@/components/store/ui";
 import { NotFoundError } from "@/lib/errors";
 import { storeUrl } from "@/lib/store/base-url";
 import { formatPrice } from "@/lib/store/format";
+import { cn } from "@/lib/utils";
 import { publicProductsQuerySchema, publicSlugSchema } from "@/modules/catalog/catalog.schemas";
 import { getPublicProduct, getPublicShop, listPublicProducts } from "@/modules/catalog/catalog.service";
 import type { PublicProductDto, PublicShopDto } from "@/modules/catalog/catalog.types";
@@ -31,7 +32,7 @@ async function findProduct(slug: string): Promise<PublicProductDto | null> {
 export async function generateMetadata({ params }: PageProps<"/sarees/[slug]">): Promise<Metadata> {
   await connection();
   const product = await findProduct((await params).slug);
-  if (!product) return { title: "Not found", robots: { index: false, follow: false } };
+  if (!product) return { title: "Page not found", robots: { index: false, follow: false } };
   const description =
     product.shortDescription ??
     `${product.name}: ${[product.attributes.fabric, product.attributes.sareeType].filter(Boolean).join(" ") || "saree"} for ${formatPrice(product.price)}.`;
@@ -166,13 +167,17 @@ export default async function ProductPage({ params }: PageProps<"/sarees/[slug]"
   const jsonLd = JSON.stringify(productJsonLd(product, shop)).replace(/</g, "\\u003c");
   const [lead, ...rest] = (product.description ?? "").split(/\n{2,}/).filter(Boolean);
   const promises = [
-    shop.delivery.freeFrom !== null ? `Free delivery on orders over ${formatPrice(shop.delivery.freeFrom)}.` : null,
+    shop.delivery.charge === 0
+      ? "Free delivery across India."
+      : shop.delivery.freeFrom !== null
+        ? `Free delivery on orders over ${formatPrice(shop.delivery.freeFrom)}.`
+        : null,
     shop.cod.enabled ? "Cash on delivery available." : null,
     shop.returns.windowDays > 0 ? `Returns within ${shop.returns.windowDays} days of delivery.` : null,
   ].filter((line): line is string => line !== null);
 
   return (
-    <div className="flex flex-col">
+    <div className={cn("flex flex-col", pageEnd)}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <PageContainer wide className="flex flex-col gap-6 pt-6">
         <nav aria-label="Breadcrumb" className="text-xs text-muted-foreground">
@@ -206,8 +211,8 @@ export default async function ProductPage({ params }: PageProps<"/sarees/[slug]"
         />
       </PageContainer>
 
-      <section className="mt-20 border-t border-store-hairline sm:mt-28">
-        <PageContainer wide className="grid gap-14 py-16 sm:py-20 lg:grid-cols-12 lg:gap-16">
+      <section className={productSection}>
+        <PageContainer wide className="grid gap-14 lg:grid-cols-12 lg:gap-16">
           <div className="flex flex-col gap-6 lg:col-span-5">
             <p className={eyebrow}>The details</p>
             {lead ? (
@@ -257,9 +262,11 @@ export default async function ProductPage({ params }: PageProps<"/sarees/[slug]"
                 Delivery and returns
               </h2>
               <p className="border-t border-store-hairline pt-4 text-[0.9rem] leading-relaxed text-store-ink-soft">
-                {shop.delivery.freeFrom !== null
-                  ? `Free delivery on orders over ${formatPrice(shop.delivery.freeFrom)}, ${formatPrice(shop.delivery.charge)} below that. `
-                  : `Delivery across India for ${formatPrice(shop.delivery.charge)}. `}
+                {shop.delivery.charge === 0
+                  ? "Delivery is free across India. "
+                  : shop.delivery.freeFrom !== null
+                    ? `Free delivery on orders over ${formatPrice(shop.delivery.freeFrom)}, ${formatPrice(shop.delivery.charge)} below that. `
+                    : `Delivery across India for ${formatPrice(shop.delivery.charge)}. `}
                 {shop.cod.enabled ? "Cash on delivery is available. " : ""}
                 {shop.returns.windowDays > 0
                   ? `Not quite right? Ask for a return within ${shop.returns.windowDays} days of delivery. `
@@ -274,7 +281,7 @@ export default async function ProductPage({ params }: PageProps<"/sarees/[slug]"
       </section>
 
       {related.length > 0 ? (
-        <section className="border-t border-store-hairline py-16 sm:py-20">
+        <section className={productSection}>
           <PageContainer wide className="flex flex-col gap-10">
             <SectionHeading
               eyebrow={product.category.name}

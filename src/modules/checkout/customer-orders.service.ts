@@ -6,7 +6,7 @@ import { getEnv } from "@/config/env";
 import type { Prisma } from "@/generated/prisma/client";
 import { type Paginated, pageMeta, pageToSkipTake } from "@/lib/api/pagination";
 import { db } from "@/lib/db";
-import { BusinessRuleError, NotFoundError, ProviderError, ValidationError } from "@/lib/errors";
+import { AppError, BusinessRuleError, NotFoundError, ProviderError, ValidationError } from "@/lib/errors";
 import type { IdempotencyContext } from "@/lib/idempotency";
 import { logger } from "@/lib/logger";
 import { getRazorpayCheckoutConfig, getRazorpayConfig, verifyCheckoutSignature } from "@/lib/payments/razorpay";
@@ -23,7 +23,13 @@ import { CHECKOUT_VERIFIED_EVENT } from "@/modules/razorpay/razorpay.rules";
 import { parseRequestItems, returnWindowEnd } from "@/modules/return-requests/return-requests.rules";
 import { requestWebhookProcessing, storeWebhookEvent } from "@/modules/webhooks/webhook-events.service";
 
-import { CHECKOUT_MESSAGES, MY_ORDERS_MESSAGES, MY_ORDERS_PAGE_SIZE, PAYMENT_CONFIRM_WAIT_MS } from "./checkout.rules";
+import {
+  CHECKOUT_MESSAGES,
+  MY_ORDERS_MESSAGES,
+  MY_ORDERS_PAGE_SIZE,
+  NOTHING_ORDERED,
+  PAYMENT_CONFIRM_WAIT_MS,
+} from "./checkout.rules";
 import type { CancelMyOrder, PlaceOrder, VerifyPayment } from "./checkout.schemas";
 import type {
   CheckoutPaymentDto,
@@ -331,6 +337,25 @@ export async function listMyOrders(
   };
 }
 
+/**
+ * The same answer, marked as saying for certain that no order was placed (NOTHING_ORDERED), so the
+ * checkout page asks again under a new key instead of getting this answer back.
+ */
+function nothingOrdered(error: AppError): AppError {
+  const details = error.details;
+  const kept =
+    details === undefined
+      ? {}
+      : typeof details === "object" && details !== null && !Array.isArray(details)
+        ? details
+        : { reasons: details };
+  return new AppError(error.code, error.status, error.message, {
+    details: { ...kept, ...NOTHING_ORDERED },
+    ...(error.headers && { headers: error.headers }),
+    cause: error,
+  });
+}
+
 /** POST /api/customer/orders: filed for the admin app, which places it; answers with the order. */
 export async function placeMyOrder(
   principal: CustomerPrincipal,
@@ -361,8 +386,16 @@ export async function placeMyOrder(
     requestHash: idempotency.requestHash,
     payload: input as unknown as Prisma.InputJsonValue,
   });
-  const answer = await waitForOrderRequest(filed.id);
-  if (answer.status === "REJECTED" || !answer.orderId) throw rejectionError(answer.result);
+  let answer: Awaited<ReturnType<typeof waitForOrderRequest>>;
+  try {
+    answer = await waitForOrderRequest(filed.id);
+  } catch (error) {
+    // Given up before it started: nothing was ordered ("taking longer" stays unmarked: it may still be).
+    if (error instanceof ProviderError && error.message === CHECKOUT_MESSAGES.notPlaced) throw nothingOrdered(error);
+    throw error;
+  }
+  if (answer.status === "REJECTED") throw nothingOrdered(rejectionError(answer.result));
+  if (!answer.orderId) throw rejectionError(answer.result);
   const order = await readMyOrder(customerId, answer.orderId);
   return {
     data: { order: toCustomerOrderDto(order, await readExtras(order)), payment: await checkoutPaymentFor(order) },

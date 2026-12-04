@@ -24,7 +24,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
   if (options.enabled && reason !== "delete" && (await currentCustomerOrNull())) redirect(next);
 
   return (
-    <PageContainer className="flex justify-center py-12 sm:py-16">
+    <PageContainer page className="flex justify-center">
       <div className="flex w-full max-w-md flex-col gap-6 border border-store-hairline bg-store-surface p-6 sm:p-10">
         <div className="flex flex-col gap-2 text-center">
           <h1 className="text-4xl">Sign in</h1>

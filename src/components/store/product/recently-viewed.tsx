@@ -5,6 +5,8 @@ import * as React from "react";
 import { ProductCard } from "@/components/store/product-card";
 import { Rail, RailItem } from "@/components/store/product-rail";
 import { SectionHeading } from "@/components/store/section-heading";
+import { productSection } from "@/components/store/ui";
+import { cn } from "@/lib/utils";
 import type { PublicProductCardDto } from "@/modules/catalog/catalog.types";
 
 /**
@@ -85,7 +87,7 @@ export function RecentlyViewed({ currentSlug }: { currentSlug: string }) {
   const others = items.filter((item) => item.slug !== currentSlug);
   if (others.length === 0) return null;
   return (
-    <section className="flex flex-col gap-10 border-t border-store-hairline py-16 sm:py-20">
+    <section className={cn("flex flex-col gap-10", productSection)}>
       <SectionHeading eyebrow="Your browsing" title="Recently viewed" />
       <Rail label="Recently viewed sarees">
         {others.map((product) => (

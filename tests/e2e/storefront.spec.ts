@@ -96,6 +96,16 @@ test("unknown sarees get the shop's not-found page; robots.txt and the sitemap l
   const missing = await page.goto("/sarees/no-such-saree");
   expect(missing?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "We could not find that page" })).toBeVisible();
+  await expect(page).toHaveTitle(/^Page not found/);
+  // Any other address: the same page, inside the shop's header and footer; the API answers in JSON.
+  const unknown = await page.goto("/no-such-page/at-all");
+  expect(unknown?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "We could not find that page" })).toBeVisible();
+  await expect(page).toHaveTitle(/^Page not found/);
+  await expect(page.getByRole("contentinfo")).toBeVisible();
+  const api = await request.get("/api/no-such-endpoint");
+  expect(api.status()).toBe(404);
+  expect(((await api.json()) as { error: { code: string } }).error.code).toBe("NOT_FOUND");
 
   const robots = await (await request.get("/robots.txt")).text();
   expect(robots).toContain("Allow: /");

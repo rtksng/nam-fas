@@ -25,7 +25,13 @@ export interface StorageProvider {
   publicUrl(key: string): string;
 }
 
-const KEY_PATTERN = /^(?:[a-z0-9]+(?:[a-z0-9_-]*[a-z0-9])?\/)*[A-Za-z0-9][A-Za-z0-9._-]*$/;
+/**
+ * Folders of lower-case letters, digits, "_" and "-" (starting and ending with a letter or digit), then
+ * the file name. Each folder can be matched only one way: anyone can send a key to /media, and a pattern
+ * with two ways per folder (`[a-z0-9]+(?:[a-z0-9_-]*[a-z0-9])?`) took time doubling with every folder on
+ * a key that fails at its end ("aa/" 40 times, then "!": hours of a blocked server).
+ */
+const KEY_PATTERN = /^(?:[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?\/)*[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 /** True for a well-formed storage key: relative, no traversal, no backslashes, limited charset. */
 export function isValidKey(key: string): boolean {

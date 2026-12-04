@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 
+import { PageContainer } from "@/components/store/section-heading";
 import { Button } from "@/components/ui/button";
 
 /** Something went wrong while showing a shop page: try again, or go somewhere else. */
 export default function StoreError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-5 px-4 py-24 text-center">
+    <PageContainer page className="flex flex-col items-center gap-5 text-center">
       <p className="text-sm font-medium tracking-[0.2em] text-primary uppercase">Sorry</p>
       <h1 className="text-4xl">Something went wrong</h1>
       <p className="max-w-md text-muted-foreground">
@@ -21,6 +22,6 @@ export default function StoreError({ reset }: { error: Error & { digest?: string
           <Link href="/">Go to the home page</Link>
         </Button>
       </div>
-    </div>
+    </PageContainer>
   );
 }

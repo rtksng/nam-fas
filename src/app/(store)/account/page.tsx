@@ -15,7 +15,7 @@ export default async function AccountPage() {
   const customer = await requireCustomerPage("/account");
   const [profile, addresses] = await Promise.all([getMyProfile(customer), listMyAddresses(customer)]);
   return (
-    <PageContainer className="flex max-w-4xl flex-col gap-6 py-10">
+    <PageContainer page className="flex max-w-4xl flex-col gap-6">
       <div className="flex flex-col gap-1">
         <h1 className="text-4xl sm:text-5xl">My account</h1>
         <p className="text-sm text-muted-foreground">

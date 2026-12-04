@@ -8,9 +8,11 @@ import { Button } from "@/components/ui/button";
 export const metadata: Metadata = { title: "Page not found", robots: { index: false, follow: false } };
 
 /**
- * 404 for any unmatched URL, on both apps (rendered inside the bare root layout only). It names neither
- * app: "/" is the dashboard on the admin and the home page on the shop. Rendered per request, like every
- * page that carries the CSP nonce.
+ * 404 where neither app's own not-found page applies (rendered inside the bare root layout only): the
+ * shop's, the admin's and the API's unknown addresses have their own catch-alls; this one is left for
+ * the rest, such as addresses under the admin's sign-in page. It names neither app: "/" is the dashboard
+ * on the admin and the home page on the shop. Rendered per request, like every page that carries the CSP
+ * nonce.
  */
 export default async function NotFound() {
   await connection();

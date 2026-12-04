@@ -3,10 +3,13 @@ import Link from "next/link";
 import { PageContainer } from "@/components/store/section-heading";
 import { Button } from "@/components/ui/button";
 
-/** A saree, category or order that does not exist (or is no longer on sale), inside the shop's frame. */
+/**
+ * A saree, category or order that does not exist (or is no longer on sale), inside the shop's frame.
+ * Its title comes from the page that called notFound() (metadata here is not used for those).
+ */
 export default function StoreNotFound() {
   return (
-    <PageContainer className="flex flex-col items-center gap-5 py-24 text-center">
+    <PageContainer page className="flex flex-col items-center gap-5 text-center">
       <p className="text-sm font-medium tracking-[0.2em] text-primary uppercase">Not found</p>
       <h1 className="text-4xl sm:text-5xl">We could not find that page</h1>
       <p className="max-w-md text-muted-foreground">

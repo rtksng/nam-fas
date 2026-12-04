@@ -251,6 +251,21 @@ describe("the public product list", () => {
     });
     expect(JSON.stringify(card)).not.toMatch(/costPrice|sku|productCode|physical|reserved|damaged|available/);
   });
+
+  it("never shows a hidden colour's photo on a card or in the cart", async () => {
+    const made = await product("Kota", { sellingPrice: 150_000, mrp: 200_000 });
+    const hidden = await makeVariant(made.product.id, { name: "Unlaunched", stock: 3 });
+    await db.productVariant.update({ where: { id: hidden.id }, data: { status: "INACTIVE" } });
+    await image(made.product.id, "unlaunched", 0, hidden.id);
+    await image(made.product.id, "own", 1);
+
+    const [card] = (await list()).data;
+    expect(card?.image?.url).toBe("/media/products/2026/11/own.webp");
+    expect(JSON.stringify(card)).not.toMatch(new RegExp(`unlaunched|${hidden.id}`));
+    const quote = await quoteCart({ items: [{ variantId: made.variant.id, quantity: 1 }], paymentMode: "PREPAID" });
+    expect(JSON.stringify(quote)).toContain("own-thumb.webp");
+    expect(JSON.stringify(quote)).not.toContain("unlaunched");
+  });
 });
 
 describe("a public product page", () => {

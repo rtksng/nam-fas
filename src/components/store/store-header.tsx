@@ -14,7 +14,8 @@ import { type NavData, SiteNav } from "./site-nav";
 /** What a visitor should know at once, from the shop rules. */
 export function shopPromises(shop: PublicShopDto): string[] {
   const promises: string[] = [];
-  if (shop.delivery.freeFrom !== null)
+  if (shop.delivery.charge === 0) promises.push("Free delivery across India");
+  else if (shop.delivery.freeFrom !== null)
     promises.push(`Free delivery on orders over ${formatPrice(shop.delivery.freeFrom)}`);
   if (shop.cod.enabled) promises.push("Cash on delivery available");
   if (shop.returns.windowDays > 0) {

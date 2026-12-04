@@ -10,7 +10,7 @@ import { ProductCard } from "@/components/store/product-card";
 import { Rail, RailItem } from "@/components/store/product-rail";
 import { PageContainer, SectionHeading } from "@/components/store/section-heading";
 import { StoreImage } from "@/components/store/store-image";
-import { buttonOnDark, buttonPrimary, eyebrow, eyebrowOnDark, textLink } from "@/components/store/ui";
+import { buttonOnDark, buttonPrimary, eyebrow, eyebrowOnDark, sectionSpace, textLink } from "@/components/store/ui";
 import { whatsappHref } from "@/lib/store/format";
 import { groupOccasions, shortCollectionName, weaveLine } from "@/lib/store/weaves";
 import {
@@ -24,6 +24,15 @@ import { publicProductsQuerySchema } from "@/modules/catalog/catalog.schemas";
 import type { PublicProductCardDto } from "@/modules/catalog/catalog.types";
 
 const products = (query: Record<string, unknown>) => listPublicProducts(publicProductsQuerySchema.parse(query));
+
+/**
+ * The sections share one rhythm (ui.ts: 80 px apart on phones, 112 px from 640 px), whichever of them
+ * the shop has. A plain section right after another plain one drops its top space (the first one's
+ * bottom space is the gap). Coloured bands keep their space inside and meet edge to edge; a band that
+ * ends the page keeps the same gap above the footer.
+ */
+const plainSection = `store-plain ${sectionSpace} [.store-plain+&]:pt-0`;
+const bandSection = `${sectionSpace} last:mb-20 sm:last:mb-28`;
 
 /** A line for each occasion (the shop's own words); others get a plain one. */
 const OCCASION_NOTES: Record<string, string> = {
@@ -122,7 +131,7 @@ export default async function HomePage() {
       )}
 
       {empty ? (
-        <PageContainer className="py-20">
+        <PageContainer className={plainSection}>
           <p className="border border-dashed border-store-hairline p-10 text-center text-muted-foreground">
             New sarees are on their way. Please look in again soon.
           </p>
@@ -130,7 +139,7 @@ export default async function HomePage() {
       ) : null}
 
       {weaves.length > 0 ? (
-        <section className="py-20 sm:py-28">
+        <section className={plainSection}>
           <PageContainer wide className="flex flex-col gap-12">
             <SectionHeading
               eyebrow="The collections"
@@ -145,7 +154,7 @@ export default async function HomePage() {
       ) : null}
 
       {newest.data.length > 0 ? (
-        <section className="pb-20 sm:pb-28">
+        <section className={plainSection}>
           <PageContainer wide className="flex flex-col gap-10">
             <SectionHeading
               eyebrow="New in"
@@ -165,7 +174,7 @@ export default async function HomePage() {
       ) : null}
 
       {occasions.length > 0 ? (
-        <section className="bg-store-paper-deep py-20 sm:py-28">
+        <section className={`bg-store-paper-deep ${bandSection}`}>
           <PageContainer wide className="flex flex-col gap-12">
             <SectionHeading eyebrow="Dress the occasion" title="From the first haldi to the last reception" />
             <OccasionGuide entries={occasions} />
@@ -174,7 +183,7 @@ export default async function HomePage() {
       ) : null}
 
       {heirlooms.length > 0 ? (
-        <section className="store-on-dark bg-store-ink py-20 text-store-paper sm:py-28">
+        <section className={`store-on-dark bg-store-ink text-store-paper ${bandSection}`}>
           <PageContainer wide className="grid gap-12 lg:grid-cols-12 lg:gap-16">
             <div className="flex flex-col items-start gap-6 lg:col-span-4 lg:pt-6">
               <p className={eyebrowOnDark}>The heirloom edit</p>
@@ -212,7 +221,7 @@ export default async function HomePage() {
       ) : null}
 
       {everydayLead?.image ? (
-        <section className="py-20 sm:py-28">
+        <section className={plainSection}>
           <PageContainer wide className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
             <Link
               href="/sarees?occasion=Office&occasion=Casual"
@@ -276,7 +285,7 @@ export default async function HomePage() {
 
       {shop.whatsapp ? (
         <section className="border-t border-store-hairline">
-          <PageContainer wide className="grid gap-8 py-16 sm:py-20 lg:grid-cols-12 lg:items-end">
+          <PageContainer wide className={`grid gap-8 lg:grid-cols-12 lg:items-end ${sectionSpace}`}>
             <div className="flex flex-col gap-4 lg:col-span-7">
               <p className={eyebrow}>A second opinion</p>
               <p className="font-heading text-3xl leading-snug text-store-ink sm:text-[2.6rem]">

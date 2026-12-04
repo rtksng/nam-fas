@@ -72,7 +72,7 @@ export default async function MyOrderPage({ params, searchParams }: PageProps<"/
   const address = order.shippingAddress;
 
   return (
-    <PageContainer className="flex max-w-4xl flex-col gap-6 py-10">
+    <PageContainer page className="flex max-w-4xl flex-col gap-6">
       <h1 className="sr-only">Order {order.orderNumber}</h1>
       <AccountNav current="orders" />
       <Link href="/account/orders" className="text-sm text-muted-foreground hover:text-foreground">

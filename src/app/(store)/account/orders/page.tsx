@@ -23,7 +23,7 @@ export default async function MyOrdersPage({ searchParams }: PageProps<"/account
   const { data: orders, meta } = await listMyOrders(customer, page);
 
   return (
-    <PageContainer className="flex max-w-4xl flex-col gap-6 py-10">
+    <PageContainer page className="flex max-w-4xl flex-col gap-6">
       <h1 className="text-4xl sm:text-5xl">My account</h1>
       <AccountNav current="orders" />
       {orders.length === 0 ? (

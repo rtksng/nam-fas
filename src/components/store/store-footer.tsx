@@ -46,7 +46,7 @@ export function StoreFooter({
   const year = new Date().getFullYear();
   const contact = "inline-flex min-h-7 items-center gap-2.5 text-store-paper/80 hover:text-store-paper";
   return (
-    <footer className="store-on-dark mt-28 bg-store-ink text-store-paper">
+    <footer className="store-on-dark bg-store-ink text-store-paper">
       <div className="mx-auto grid max-w-[90rem] gap-14 px-5 pt-16 pb-12 sm:px-8 lg:grid-cols-12 lg:px-14 lg:pt-20">
         <div className="flex flex-col gap-6 lg:col-span-4">
           <p className="font-heading text-4xl leading-none">{shop.name}</p>

@@ -120,9 +120,10 @@ export function ProductCard({
             dark ? "text-store-paper" : "text-store-ink",
           )}
         >
+          {/* At least 24 px tall itself (2.5.8), even where the sticky filter bar sits over the card. */}
           <Link
             href={`/sarees/${product.slug}`}
-            className="store-focus-parent after:absolute after:inset-0 focus-visible:outline-none"
+            className="store-focus-parent block min-h-6 py-0.5 after:absolute after:inset-0 focus-visible:outline-none"
           >
             {product.name}
           </Link>

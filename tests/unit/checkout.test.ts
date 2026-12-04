@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import { verifyCheckoutSignature } from "@/lib/payments/razorpay";
-import { codRefusal, unpaidLimitRefusal } from "@/modules/checkout/checkout.rules";
+import { codRefusal, NOTHING_ORDERED, nothingWasOrdered, unpaidLimitRefusal } from "@/modules/checkout/checkout.rules";
 import { placeOrderSchema, verifyPaymentSchema } from "@/modules/checkout/checkout.schemas";
 import { allowedManualTransitions, phoneCheckMessage } from "@/modules/orders/order-workflow.rules";
 import {
@@ -116,5 +116,16 @@ describe("Razorpay Checkout's signature", () => {
     expect(verifyCheckoutSignature("order_A1", "pay_B2", signature.slice(0, 63), secret)).toBe(false);
     expect(verifyCheckoutSignature("order_A1", "pay_B2", null, secret)).toBe(false);
     expect(verifyCheckoutSignature("", "pay_B2", signature, secret)).toBe(false);
+  });
+});
+
+describe("trying an order again", () => {
+  it("starts afresh only when the answer says for certain that nothing was ordered", () => {
+    expect(nothingWasOrdered(NOTHING_ORDERED)).toBe(true);
+    expect(nothingWasOrdered({ items: [{ problem: "SOLD_OUT" }], ...NOTHING_ORDERED })).toBe(true);
+    // No answer, "taking longer", or a failure without the mark: keep the key (one order, never two).
+    for (const details of [undefined, null, {}, { orderPlaced: true }, { orderPlaced: "false" }, [false]]) {
+      expect(nothingWasOrdered(details), JSON.stringify(details)).toBe(false);
+    }
   });
 });

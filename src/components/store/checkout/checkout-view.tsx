@@ -17,10 +17,12 @@ import { Turnstile, type TurnstileHandle } from "@/components/store/turnstile";
 import { useHydrated } from "@/components/store/use-hydrated";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { isApiError } from "@/lib/http/client";
 import { getErrorMessage, needsSignIn, signInHref, storeSend } from "@/lib/http/store-client";
 import { formatPrice, formatShopPhone } from "@/lib/store/format";
 import { cn } from "@/lib/utils";
 import type { PublicShopDto } from "@/modules/catalog/catalog.types";
+import { nothingWasOrdered } from "@/modules/checkout/checkout.rules";
 import { CUSTOMER_NOTES_MAX } from "@/modules/checkout/checkout.schemas";
 import type { PlacedOrderDto } from "@/modules/checkout/checkout.types";
 import type { MyProfileDto } from "@/modules/customer-accounts/customer-accounts.types";
@@ -132,6 +134,9 @@ export function CheckoutView({
         router.push(signInHref("/checkout"));
         return;
       }
+      // Nothing was ordered, for certain: the next try is a new request (under this key the same answer
+      // would come back). Anything else keeps the key, so a retry finds an order placed meanwhile.
+      if (isApiError(error) && nothingWasOrdered(error.details)) attempt.current = null;
       setProblem(getErrorMessage(error));
       setPlacing(false);
       turnstile.current?.reset();

@@ -16,7 +16,7 @@ export function InfoPage({
   children: React.ReactNode;
 }) {
   return (
-    <PageContainer className="max-w-3xl py-12">
+    <PageContainer page className="max-w-3xl">
       <article className="flex flex-col gap-8">
         <header className="flex flex-col gap-3 border-b pb-6">
           <h1 className="text-4xl sm:text-5xl">{title}</h1>

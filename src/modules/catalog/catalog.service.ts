@@ -125,6 +125,14 @@ const IMAGE_SELECT = {
   height: true,
 } satisfies Prisma.ProductImageSelect;
 
+/**
+ * Photos the website may show: the product's own, or those of a colour on sale. Never a hidden or not
+ * yet launched colour's photo (cards, lists and the cart would otherwise show it, and its id).
+ */
+const SHOWN_IMAGE_WHERE = {
+  OR: [{ variantId: null }, { variant: { status: "ACTIVE" } }],
+} satisfies Prisma.ProductImageWhereInput;
+
 /** Lowest sort order first: the first photo is the main one (as in the admin). */
 const IMAGE_ORDER: Prisma.ProductImageOrderByWithRelationInput[] = [
   { sortOrder: "asc" },
@@ -158,7 +166,7 @@ const CARD_SELECT = {
   category: { select: { name: true, slug: true } },
   variants: { where: { status: "ACTIVE" }, orderBy: VARIANT_ORDER, select: VARIANT_SELECT },
   // The main photo and the next ones: the card shows the next photo of the whole product on hover.
-  images: { orderBy: IMAGE_ORDER, take: 4, select: IMAGE_SELECT },
+  images: { where: SHOWN_IMAGE_WHERE, orderBy: IMAGE_ORDER, take: 4, select: IMAGE_SELECT },
 } satisfies Prisma.ProductSelect;
 
 const DETAIL_SELECT = {
@@ -182,7 +190,7 @@ const DETAIL_SELECT = {
   washCare: true,
   countryOfOrigin: true,
   additionalSpecs: true,
-  images: { orderBy: IMAGE_ORDER, select: IMAGE_SELECT },
+  images: { where: SHOWN_IMAGE_WHERE, orderBy: IMAGE_ORDER, select: IMAGE_SELECT },
 } satisfies Prisma.ProductSelect;
 
 type VariantRecord = Prisma.ProductVariantGetPayload<{ select: typeof VARIANT_SELECT }>;
@@ -441,7 +449,12 @@ const CART_SELECT = {
       discountType: true,
       discountValue: true,
       category: { select: { status: true } },
-      images: { orderBy: IMAGE_ORDER, take: 1, select: { storageKey: true, thumbnailKey: true } },
+      images: {
+        where: SHOWN_IMAGE_WHERE,
+        orderBy: IMAGE_ORDER,
+        take: 1,
+        select: { storageKey: true, thumbnailKey: true },
+      },
     },
   },
 } satisfies Prisma.ProductVariantSelect;

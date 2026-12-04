@@ -84,6 +84,21 @@ export const CHECKOUT_MESSAGES = {
   botCheck: "Please confirm you are a person (the check above the button), then place the order again.",
 } as const;
 
+/**
+ * In the details of an answer that says for certain no order was placed (refused, or given up before it
+ * started). The same Idempotency-Key would only bring that answer back, so the checkout page asks again
+ * under a new key. Answers without it (no answer at all, "taking longer", a failure on our side after
+ * filing) keep the key: an order placed meanwhile is then found, never placed twice.
+ */
+export const NOTHING_ORDERED = { orderPlaced: false } as const;
+
+/** True for an answer carrying NOTHING_ORDERED: the checkout page may try again under a new key. */
+export function nothingWasOrdered(details: unknown): boolean {
+  return (
+    typeof details === "object" && details !== null && (details as { orderPlaced?: unknown }).orderPlaced === false
+  );
+}
+
 /** Problems with a cart line at checkout (never how many are left). */
 export type CheckoutLineProblem = "UNAVAILABLE" | "SOLD_OUT" | "NOT_ENOUGH_STOCK";
 

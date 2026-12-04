@@ -12,7 +12,7 @@ export default async function CartPage() {
   await connection();
   const shop = await getPublicShop();
   return (
-    <PageContainer className="flex flex-col gap-8 py-10">
+    <PageContainer page className="flex flex-col gap-8">
       <h1 className="text-4xl sm:text-5xl">Your cart</h1>
       <CartView freeFrom={shop.delivery.freeFrom} />
     </PageContainer>

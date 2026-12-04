@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { ProductGrid } from "@/components/store/product-card";
 import { PageContainer } from "@/components/store/section-heading";
-import { eyebrow } from "@/components/store/ui";
+import { eyebrow, pageEnd } from "@/components/store/ui";
 import type { PageMeta } from "@/lib/api/pagination";
 import {
   hasFilters,
@@ -124,7 +124,7 @@ export function ListingView({
     );
 
   return (
-    <div className="pb-8">
+    <div className={pageEnd}>
       <PageContainer wide className="pt-6">
         {breadcrumbs ? (
           <nav aria-label="Breadcrumb" className="text-xs text-muted-foreground">
@@ -237,7 +237,7 @@ export function ListingView({
         {products.length > 0 ? (
           <ProductGrid products={products} preloadFirst={state.page && state.page > 1 ? 0 : 4} />
         ) : (
-          <div className="flex flex-col items-start gap-4 border-t border-store-hairline py-16">
+          <div className="flex flex-col items-start gap-4 border-t border-store-hairline pt-16">
             <p className="font-heading text-3xl text-store-ink">Nothing matches, yet.</p>
             <p className="max-w-sm text-sm text-muted-foreground">
               Try fewer filters or another word. New sarees arrive every week.

@@ -24,3 +24,14 @@ export const eyebrow = "text-[0.7rem] font-medium tracking-[0.2em] text-store-br
 
 /** The same label on a dark section: the lighter brass (4.7:1 on ink; the darker one would not show). */
 export const eyebrowOnDark = "text-[0.7rem] font-medium tracking-[0.2em] text-store-brass uppercase";
+
+/**
+ * The shop's vertical rhythm, the same on every page (phones / from 640 px wide). Between the home
+ * page's sections, and between a page's last content and the footer: 80 / 112 px. A page that opens
+ * with its title: the title 48 / 64 px below the header (pages with breadcrumbs start them 24 px below).
+ */
+export const sectionSpace = "py-20 sm:py-28";
+export const pageTop = "pt-12 sm:pt-16";
+export const pageEnd = "pb-20 sm:pb-28";
+/** A product page's section below the photos: a hairline with the same space above and below it. */
+export const productSection = "mt-16 border-t border-store-hairline pt-16 sm:mt-20 sm:pt-20";

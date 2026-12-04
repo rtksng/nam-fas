@@ -34,6 +34,22 @@ describe("storage keys", () => {
       expect(() => assertValidKey(key), key).toThrow();
     }
   });
+
+  it("checks a long crafted key at once (anyone can send one to /media)", () => {
+    // With a pattern that can match a folder two ways this took seconds at 25 folders and hours at 40: the
+    // time doubled with each folder. (25 here, so a return of that pattern fails the test, not hangs it.)
+    const startedAt = performance.now();
+    expect(isValidKey(`${"aa/".repeat(25)}!`)).toBe(false);
+    expect(isValidKey(`${"a-b_c/".repeat(80)}x.webp`)).toBe(true);
+    expect(performance.now() - startedAt).toBeLessThan(250);
+  });
+
+  it("keeps the folder rules: letters or digits at both ends, '_' and '-' only inside", () => {
+    for (const key of ["a/b.webp", "a1/b", "a-b/c", "a_b/c", "ab-cd_ef/x.png", "9/9"])
+      expect(isValidKey(key), key).toBe(true);
+    for (const key of ["-a/b", "a-/b", "_a/b", "a_/b", "a b/c", "a.b/c", "A/b"])
+      expect(isValidKey(key), key).toBe(false);
+  });
 });
 
 describe("LocalStorageProvider with malformed keys", () => {

@@ -19,7 +19,7 @@ export default async function CheckoutPage() {
     getPublicShop(),
   ]);
   return (
-    <PageContainer className="flex flex-col gap-8 py-10">
+    <PageContainer page className="flex flex-col gap-8">
       <h1 className="text-4xl sm:text-5xl">Checkout</h1>
       <CheckoutView
         initialProfile={profile}

@@ -418,5 +418,7 @@ describe("public catalog mappers", () => {
       cod: { enabled: true, fee: 3_900, maxOrderTotal: 1_000_000 },
       returns: { windowDays: 3 },
     });
+    // Delivery free for every order: no "free from" amount (the shop would say "over ₹3,000, ₹0 below that").
+    expect(toPublicShop({ ...shop, defaultShippingCharge: 0 }, urlFor).delivery).toEqual({ charge: 0, freeFrom: null });
   });
 });

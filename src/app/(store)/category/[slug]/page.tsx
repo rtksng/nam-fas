@@ -17,7 +17,7 @@ async function findCategory(slug: string) {
 export async function generateMetadata({ params, searchParams }: PageProps<"/category/[slug]">): Promise<Metadata> {
   await connection();
   const category = await findCategory((await params).slug);
-  if (!category) return { title: "Not found", robots: { index: false, follow: false } };
+  if (!category) return { title: "Page not found", robots: { index: false, follow: false } };
   const state = readListingState(await searchParams);
   const filtered = hasFilters(state) || (state.page ?? 1) > 1 || Boolean(state.sort);
   return {

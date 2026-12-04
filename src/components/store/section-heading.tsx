@@ -4,7 +4,7 @@ import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-import { eyebrow as eyebrowClass, textLink } from "./ui";
+import { eyebrow as eyebrowClass, pageEnd, pageTop, textLink } from "./ui";
 
 /**
  * A section's title in the shop's editorial style: a small brass label, the title in the display serif,
@@ -70,19 +70,30 @@ export function SectionHeading({
   );
 }
 
-/** The shop's page width: `wide` for the catalogue (home, lists, product pages), else a reading width. */
+/**
+ * The shop's page width: `wide` for the catalogue (home, lists, product pages), else a reading width.
+ * `page`: this is the page's whole content, opening with its title: the shop's space below the header
+ * and above the footer (ui.ts), the same on every such page.
+ */
 export function PageContainer({
   className,
   wide = false,
+  page = false,
   children,
 }: {
   className?: string;
   wide?: boolean;
+  page?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div
-      className={cn("mx-auto w-full px-5 sm:px-8", wide ? "max-w-[90rem] lg:px-14" : "max-w-6xl lg:px-10", className)}
+      className={cn(
+        "mx-auto w-full px-5 sm:px-8",
+        wide ? "max-w-[90rem] lg:px-14" : "max-w-6xl lg:px-10",
+        page && [pageTop, pageEnd],
+        className,
+      )}
     >
       {children}
     </div>

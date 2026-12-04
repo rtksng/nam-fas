@@ -6,9 +6,11 @@ export function shopPromiseLines(shop: PublicShopDto): { title: string; text: st
   return [
     {
       title:
-        shop.delivery.freeFrom !== null
-          ? `Free delivery over ${formatPrice(shop.delivery.freeFrom)}`
-          : "Delivered across India",
+        shop.delivery.charge === 0
+          ? "Free delivery"
+          : shop.delivery.freeFrom !== null
+            ? `Free delivery over ${formatPrice(shop.delivery.freeFrom)}`
+            : "Delivered across India",
       text:
         shop.delivery.charge > 0
           ? `${formatPrice(shop.delivery.charge)} on smaller orders, packed by hand.`

@@ -297,7 +297,11 @@ export function toPublicShop(row: PublicShopRow, urlFor: PublicUrlFor): PublicSh
     whatsapp: row.whatsappNumber,
     email: row.businessEmail,
     gstin: row.gstRegistered ? row.gstin : null,
-    delivery: { charge: row.defaultShippingCharge, freeFrom: row.freeShippingFrom },
+    // Free for every order (no charge): no "free from" amount to show.
+    delivery: {
+      charge: row.defaultShippingCharge,
+      freeFrom: row.defaultShippingCharge > 0 ? row.freeShippingFrom : null,
+    },
     cod: { enabled: row.codEnabled, fee: row.codFee, maxOrderTotal: row.codMaxOrderTotal },
     returns: { windowDays: row.returnWindowDays },
   };

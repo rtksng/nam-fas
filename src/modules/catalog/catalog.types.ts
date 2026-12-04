@@ -106,7 +106,10 @@ export interface PublicShopDto {
   delivery: {
     /** The delivery charge of an order (paise). */
     charge: number;
-    /** Orders whose goods come to at least this much are delivered free; null = never. */
+    /**
+     * Orders whose goods come to at least this much are delivered free; null = no such amount (never, or
+     * always free: `charge` 0).
+     */
     freeFrom: number | null;
   };
   cod: {

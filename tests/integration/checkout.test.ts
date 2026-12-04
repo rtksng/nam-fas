@@ -287,6 +287,28 @@ describe("cash on delivery", () => {
     expect(foreign.response.status).toBe(422);
     expect(foreign.json.error?.message).toMatch(/saved addresses/);
   });
+
+  it("says when nothing was ordered for certain, so the page asks again under a new key", async () => {
+    const who = await customer();
+    const paused = await saree(5, { status: "INACTIVE" });
+    const key = randomUUID();
+    const refused = await place(who, { items: [{ variantId: paused, quantity: 1 }] }, key);
+    expect(refused.response.status).toBe(422);
+    expect(refused.json.error?.details).toMatchObject({ orderPlaced: false });
+    expect(refused.json.error?.details?.items?.[0]?.problem).toBe("UNAVAILABLE");
+
+    // Back on sale: the same key only brings back the stored answer; a new key places the order.
+    const { productId } = await db.productVariant.findUniqueOrThrow({
+      where: { id: paused },
+      select: { productId: true },
+    });
+    await db.product.update({ where: { id: productId }, data: { status: "ACTIVE" } });
+    const sameKey = await place(who, { items: [{ variantId: paused, quantity: 1 }] }, key);
+    expect(sameKey.response.status).toBe(422);
+    const newKey = await place(who, { items: [{ variantId: paused, quantity: 1 }] });
+    expect(newKey.response.status).toBe(201);
+    expect(await db.order.count()).toBe(1);
+  });
 });
 
 describe("the bot check", () => {
