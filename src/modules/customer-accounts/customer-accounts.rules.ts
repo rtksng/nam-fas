@@ -11,7 +11,11 @@ export const CUSTOMER_AUTH_BASE_PATH = "/api/customer/auth";
  */
 export const CUSTOMER_CLIENT_IP_HEADER = "x-saree-client-ip";
 
-/** Codes: a minute between two to the same address, ten a day to one address, fifty a day from one network. */
+/**
+ * Codes: a minute between two to the same address, ten a day to one address, fifty a day from one
+ * network; sixty an hour and three hundred a day for the whole shop, of which addresses without an
+ * account may use at most forty an hour and two hundred a day.
+ */
 export const CODE_LIMITS = {
   resendWaitSeconds: 60,
   perAddressPerDay: 10,
@@ -20,6 +24,12 @@ export const CODE_LIMITS = {
   /** For the whole shop: codes share the mail account with order emails, which must keep going out. */
   allPerHour: 60,
   allPerDay: 300,
+  /**
+   * The share of the whole shop's codes that addresses without an account may use (each such code
+   * counts in both): made-up addresses can never use up the rest, which stays for existing customers.
+   */
+  newAddressesPerHour: 40,
+  newAddressesPerDay: 200,
 } as const;
 
 /** Saved addresses one customer may keep (each is a row anyone with an account could otherwise add). */

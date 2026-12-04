@@ -247,12 +247,16 @@ app never serves it.
 **How it behaves:**
 - **Codes:** 6 digits, valid 5 minutes, 3 tries. At most one a minute and ten a day to one address,
   fifty a day from one network, and 60 an hour (300 a day) for the whole shop, so order emails always
-  get through. The admin app's sender keeps its own count as well (20 a day to one address, 120 an hour,
-  600 a day): anything beyond is held back and you get an alert, which would mean the shop app was
-  tampered with. The answer is the same whether or not the address has an account. Codes
-  are stored only as hashes; the code email is wiped from the outbox once sent (or given up); the
-  Customer emails page lists it without the code, and it cannot be previewed or sent again. A code older
-  than 5 minutes is not sent.
+  get through. Addresses without an account may use only 40 of those an hour (200 a day): someone who
+  asks for codes to made-up addresses can never use up the ones your existing customers need, and
+  anything that is not an email address is refused before it is counted at all. The admin app's
+  sender keeps its own count as well (20 a day to one address, 120 an hour, 600 a day): anything beyond
+  is held back and you get an alert, which would mean the shop app was tampered with. The answer is the
+  same whether or not the address has an account, except while those 40 an hour (200 a day) are used
+  up, which only happens during such an attack: then a new address is told codes cannot be sent right
+  now, and existing customers still get theirs. Codes are stored only as hashes; the code email is
+  wiped from the outbox once sent (or given up); the Customer emails page lists it without the code,
+  and it cannot be previewed or sent again. A code older than 5 minutes is not sent.
 - **Sessions:** 7 days, renewed daily while used, but never more than 30 days after signing in (then
   the customer signs in again); "sign out everywhere" ends them all at once. The
   cookie (`__Secure-saree-customer.session_token` on https; without the `__Secure-` prefix on a local

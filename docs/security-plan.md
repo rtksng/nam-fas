@@ -379,11 +379,19 @@ and the daily reconciliation. The website's checkout followed the same day (stor
     hour, 300 a day: codes share the mail account with order emails), and per phone number when phone
     codes come. The admin app's sender has its own limits too (20 a day to one address, 120 an hour, 600
     a day), so even a tampered-with shop app cannot send more, and the owner gets an alert (30 Nov 2026).
+  - Made-up addresses cannot pause sign-in for everyone (4 Dec 2026; the owner chose this over raising
+    the limits or an alert). The address is checked with Better Auth's own rule (`z.email()`) before
+    anything is counted, and codes to addresses without an account also count against their own share
+    of the whole shop's limit (40 an hour, 200 a day: `CODE_LIMITS.newAddressesPerHour` and `PerDay`),
+    so at least 20 an hour and 100 a day stay for existing accounts. Not closed: someone who first makes
+    about 30 accounts with mailboxes of their own could still use up the 300 a day (ten codes to each,
+    from six or more networks).
   - Codes for checking an email address only for a signed-in customer's own address; every Better Auth
     endpoint the shop does not use (passwords, password resets, account linking, …) answers 404.
   - Only Indian (+91) numbers for SMS and WhatsApp.
   - The bot check runs before a code is sent.
-  - The answer is the same whether or not an account exists.
+  - The answer is the same whether or not an account exists, except while the new addresses' share is
+    used up (only during such an attack): a new address is then refused, an existing one gets its code.
 - **P1 · Better Auth configuration: DONE (28 Nov 2026).**
   - Version 1.7.16 or later; earlier versions have published sign-in flaws. Pinned at 1.7.28, install
     scripts and telemetry off.

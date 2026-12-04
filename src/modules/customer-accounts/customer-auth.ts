@@ -2,11 +2,12 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { betterAuth } from "better-auth";
+import { BASE_ERROR_CODES, betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { captcha } from "better-auth/plugins/captcha";
 import { emailOTP } from "better-auth/plugins/email-otp";
+import { z } from "zod";
 
 import { getEnv } from "@/config/env";
 import { db } from "@/lib/db";
@@ -29,8 +30,9 @@ import { followAccountEmail } from "./customer-accounts.service";
  *   HttpOnly, SameSite=Lax, Secure on https) and rate limiter (database store, shared by every copy of
  *   the shop app); nothing is shared with the admin's Auth.js;
  * - sign-in with Google (when its keys are set) or a 6-digit email code: stored hashed, valid 5 minutes,
- *   3 tries, at most one a minute and ten a day per address. The shop app never sends email: the code is
- *   queued in the outbox and the admin app sends it within seconds (and wipes it once sent);
+ *   3 tries, at most one a minute and ten a day per address, with a share of the whole shop's codes kept
+ *   for existing accounts (limitCodes). The shop app never sends email: the code is queued in the outbox
+ *   and the admin app sends it within seconds (and wipes it once sent);
  * - a new email needs a code to the current address and one to the new address;
  * - Cloudflare Turnstile checks for a person before a code is sent or a Google sign-in starts (when its
  *   secret is set; required in production);
@@ -89,11 +91,37 @@ const UNUSED_PATHS = [
   "/verify-password",
 ] as const;
 
+/** Better Auth's own rule for an address (on the lower-cased address, as it checks it). */
+const EMAIL_RULE = z.email();
+
+/** The one answer whenever codes are paused: a limit for the whole shop was reached, or email is not set up. */
+function codesPaused(): APIError {
+  return new APIError("SERVICE_UNAVAILABLE", {
+    message: "Sign-in codes cannot be sent right now. Please try again later.",
+  });
+}
+
 /**
  * At most one code a minute and ten a day to an address, and fifty a day from one network (on top of
  * Better Auth's own limit per address and path). The same answer whether or not an account exists.
+ *
+ * Then the whole shop's codes (CODE_LIMITS.allPerHour and allPerDay): they share the mail account with
+ * order emails, which must keep going out. A code to an address without an account first counts against
+ * the new addresses' share (newAddressesPerHour and newAddressesPerDay), and only if that allows it
+ * against the whole shop's; a code to an existing account counts only against the whole shop's. So
+ * someone who pays a bot-check-solving service and asks from many networks for made-up addresses can use
+ * up that share, but never the rest, which stays for existing customers.
+ *
+ * The trade-off: while the new addresses' share is used up (which only happens during such an attack), a
+ * stranger can tell whether an address has an account, as a new one is refused and an existing one gets
+ * its code. At all other times both get the same answer.
  */
-async function limitCodes(email: string, ip: string | null, minuteApart: boolean): Promise<void> {
+async function limitCodes(
+  email: string,
+  ip: string | null,
+  minuteApart: boolean,
+  hasAccount: () => Promise<boolean>,
+): Promise<void> {
   const tooMany = () =>
     new APIError("TOO_MANY_REQUESTS", { message: "Too many codes asked for. Please wait a minute and try again." });
   // The minute first, alone: asking again too soon must not use up the address's day (a stranger could
@@ -109,6 +137,20 @@ async function limitCodes(email: string, ip: string | null, minuteApart: boolean
       : []),
   ]);
   if (results.some((result) => !result.allowed)) throw tooMany();
+  // The new addresses' share before the whole shop's: a code it refuses must not count there.
+  if (!(await hasAccount())) {
+    const [newHour, newDay] = await Promise.all([
+      consumeDbRateLimit("customer-code:new-hour", CODE_LIMITS.newAddressesPerHour, 60 * 60),
+      consumeDbRateLimit("customer-code:new-day", CODE_LIMITS.newAddressesPerDay, DAY_SECONDS),
+    ]);
+    if (!newHour.allowed || !newDay.allowed) {
+      logger.warn("customer sign-in codes to new addresses paused: their share of the shop-wide limit is used up", {
+        hour: newHour.count,
+        day: newDay.count,
+      });
+      throw codesPaused();
+    }
+  }
   // The whole shop's codes, last: they share the mail account with order emails, which must keep going.
   const [hour, day] = await Promise.all([
     consumeDbRateLimit("customer-code:all-hour", CODE_LIMITS.allPerHour, 60 * 60),
@@ -116,17 +158,13 @@ async function limitCodes(email: string, ip: string | null, minuteApart: boolean
   ]);
   if (!hour.allowed || !day.allowed) {
     logger.warn("customer sign-in codes paused: the shop-wide limit was reached", { hour: hour.count, day: day.count });
-    throw new APIError("SERVICE_UNAVAILABLE", {
-      message: "Sign-in codes cannot be sent right now. Please try again later.",
-    });
+    throw codesPaused();
   }
 }
 
 function codesUnavailable(): APIError {
   logger.error("a customer code cannot be queued: email is not set up (SMTP_HOST, EMAIL_FROM)");
-  return new APIError("SERVICE_UNAVAILABLE", {
-    message: "Sign-in codes cannot be sent right now. Please try again later.",
-  });
+  return codesPaused();
 }
 
 /** Queues a customer's code in the outbox; the admin app sends it (the shop app has no mail password). */
@@ -229,12 +267,17 @@ function createCustomerAuth() {
         }
         const email = body[codePath.field];
         if (typeof email !== "string") return;
+        // Better Auth checks the address only after this hook: checked here first, with its own rule and
+        // answer, junk is refused before anything is counted (it would otherwise use up the shop's codes).
+        const address = email.toLowerCase();
+        if (!EMAIL_RULE.safeParse(address).success) throw APIError.from("BAD_REQUEST", BASE_ERROR_CODES.INVALID_EMAIL);
         // Said here, before anything is counted: a failed send inside Better Auth is only logged (answer 200).
         if (!isEmailConfigured()) throw codesUnavailable();
         await limitCodes(
-          email.trim().toLowerCase(),
+          address,
           ctx.request?.headers.get(CUSTOMER_CLIENT_IP_HEADER) ?? null,
           codePath.minuteApart,
+          async () => (await ctx.context.internalAdapter.findUserByEmail(address)) !== null,
         );
       }),
     },

@@ -9,6 +9,7 @@ import { resetEnvCache } from "@/config/env";
 import { db } from "@/lib/db";
 import { type EmailTransport, type OutgoingEmail, setEmailTransportForTesting } from "@/lib/email/mailer";
 import { BusinessRuleError } from "@/lib/errors";
+import { CODE_LIMITS } from "@/modules/customer-accounts/customer-accounts.rules";
 import { resetCustomerAuthForTesting } from "@/modules/customer-accounts/customer-auth";
 import { removeExpiredCustomerAuthRows } from "@/modules/customer-accounts/customer-auth-cleanup";
 import { dispatchDueEmails } from "@/modules/notifications/notifications.dispatcher";
@@ -59,10 +60,14 @@ afterEach(() => {
   resetEnvCache();
 });
 
-function request(method: string, path: string, options: { body?: unknown; cookie?: string; origin?: string } = {}) {
+function request(
+  method: string,
+  path: string,
+  options: { body?: unknown; cookie?: string; origin?: string; ip?: string } = {},
+) {
   const headers: Record<string, string> = {
     origin: options.origin ?? BASE,
-    "x-forwarded-for": `198.51.100.${ip}`,
+    "x-forwarded-for": options.ip ?? `198.51.100.${ip}`,
   };
   if (options.cookie) headers.cookie = options.cookie;
   if (options.body !== undefined) headers["content-type"] = "application/json";
@@ -232,6 +237,131 @@ describe("signing in with an email code", () => {
       resetEnvCache();
       resetCustomerAuthForTesting();
     }
+  });
+});
+
+describe("the code limits", () => {
+  const PAUSED = "Sign-in codes cannot be sent right now. Please try again later.";
+
+  /** Asks for a sign-in code from a network of its own (one per number, 1 to 254). */
+  const askForCode = (email: unknown, network: number) =>
+    authPost(
+      request("POST", "/api/customer/auth/email-otp/send-verification-otp", {
+        body: { email, type: "sign-in" },
+        ip: `203.0.113.${network}`,
+      }),
+    );
+  const codesTo = (email: string) => db.emailMessage.count({ where: { type: "CUSTOMER_CODE", toEmail: email } });
+  /** Everything a limit has counted, whichever window it fell in. */
+  const counted = async (key: string) =>
+    (await db.rateLimitBucket.aggregate({ where: { key }, _sum: { count: true } }))._sum.count ?? 0;
+  const anAccount = (email: string) => db.customerUser.create({ data: { email, emailVerified: true } });
+
+  it("refuses junk addresses with Better Auth's own answer, before anything is counted", async () => {
+    const junk = ["not-an-email", "someone@example", "a@b.c", "<script>@example.test", " spaced@example.test", ""];
+    for (const [index, email] of junk.entries()) {
+      const response = await askForCode(email, index + 1);
+      expect(response.status, JSON.stringify(email)).toBe(400);
+      expect(await response.json()).toMatchObject({ code: "INVALID_EMAIL", message: "Invalid email" });
+    }
+    expect((await askForCode(42, junk.length + 1)).status).toBe(400);
+    expect(await db.rateLimitBucket.count({ where: { key: { startsWith: "customer-code:" } } })).toBe(0);
+    expect(await db.emailMessage.count()).toBe(0);
+
+    // Nor does a junk new address count when a signed-in customer changes their email.
+    const cookie = await signIn("changing@example.test");
+    const limits = () =>
+      db.rateLimitBucket.findMany({
+        where: { key: { startsWith: "customer-code:" } },
+        orderBy: [{ key: "asc" }, { windowStart: "asc" }],
+        select: { key: true, windowStart: true, count: true },
+      });
+    const before = await limits();
+    const change = await auth("/email-otp/request-email-change", { newEmail: "not-an-email", otp: "123456" }, cookie);
+    expect(change.status).toBe(400);
+    expect(await change.json()).toMatchObject({ code: "INVALID_EMAIL" });
+    expect(await limits()).toEqual(before);
+  });
+
+  it("still sends at most ten codes a day to an address", async () => {
+    const email = "daily@example.test";
+    for (let code = 1; code <= 11; code += 1) {
+      // A minute apart each time (the minute has its own test), each from a network of its own.
+      await db.rateLimitBucket.deleteMany({ where: { key: { startsWith: "customer-code:email:" } } });
+      expect((await askForCode(email, code)).status, `code ${code}`).toBe(code <= 10 ? 200 : 429);
+    }
+    expect(await codesTo(email)).toBe(10);
+  });
+
+  it("still sends at most fifty codes a day from one network", async () => {
+    // To existing customers, so that only the network's limit is in the way.
+    await db.customerUser.createMany({
+      data: Array.from({ length: 51 }, (_, index) => ({ email: `regular-${index}@example.test`, emailVerified: true })),
+    });
+    for (let index = 0; index < 51; index += 1) {
+      await db.customerRateLimit.deleteMany({}); // Better Auth's own three a minute from one network
+      const response = await askForCode(`regular-${index}@example.test`, 1);
+      expect(response.status, `code ${index + 1}`).toBe(index < 50 ? 200 : 429);
+    }
+    expect(await db.emailMessage.count({ where: { type: "CUSTOMER_CODE" } })).toBe(50);
+  });
+
+  it("keeps codes for existing customers once made-up addresses have used up their share of the hour", async () => {
+    await anAccount("regular@example.test");
+    const share = CODE_LIMITS.newAddressesPerHour;
+    // Made-up addresses from many networks, each network well within its own limit.
+    for (let network = 1; network <= share; network += 1) {
+      expect((await askForCode(`made-up-${network}@example.test`, network)).status, `code ${network}`).toBe(200);
+    }
+    const refused = await askForCode("one-more@example.test", share + 1);
+    expect(refused.status).toBe(503);
+    expect(await refused.json()).toMatchObject({ message: PAUSED });
+    expect(await codesTo("one-more@example.test")).toBe(0);
+    // The refused code did not count against the whole shop's codes.
+    expect(await counted("customer-code:all-hour")).toBe(share);
+
+    // An existing customer still gets a code, and signs in with it.
+    expect((await askForCode("regular@example.test", share + 2)).status).toBe(200);
+    const signedIn = await auth("/sign-in/email-otp", {
+      email: "regular@example.test",
+      otp: await latestCode("regular@example.test"),
+    });
+    expect(signedIn.status).toBe(200);
+    expect(sessionCookie(signedIn)).not.toBe("");
+    // That code counted only against the whole shop's codes, not the new addresses' share.
+    expect(await counted("customer-code:all-hour")).toBe(share + 1);
+    expect(await counted("customer-code:new-hour")).toBe(share + 1);
+  });
+
+  it("keeps codes for existing customers once made-up addresses have used up their share of the day", async () => {
+    await anAccount("regular@example.test");
+    expect((await askForCode("first@example.test", 1)).status).toBe(200);
+    // As if made-up addresses had used up the day's share earlier on (the hour's share is fresh).
+    await db.rateLimitBucket.updateMany({
+      where: { key: "customer-code:new-day" },
+      data: { count: CODE_LIMITS.newAddressesPerDay },
+    });
+    const refused = await askForCode("one-more@example.test", 2);
+    expect(refused.status).toBe(503);
+    expect(await refused.json()).toMatchObject({ message: PAUSED });
+    expect((await askForCode("regular@example.test", 3)).status).toBe(200);
+    expect(await codesTo("regular@example.test")).toBe(1);
+    expect(await counted("customer-code:all-day")).toBe(2);
+  });
+
+  it("pauses everyone's codes with the same answer once the whole shop's are used up", async () => {
+    await anAccount("regular@example.test");
+    expect((await askForCode("first@example.test", 1)).status).toBe(200);
+    await db.rateLimitBucket.updateMany({
+      where: { key: "customer-code:all-day" },
+      data: { count: CODE_LIMITS.allPerDay },
+    });
+    for (const [index, email] of ["regular@example.test", "new@example.test"].entries()) {
+      const response = await askForCode(email, index + 2);
+      expect(response.status, email).toBe(503);
+      expect(await response.json()).toMatchObject({ message: PAUSED });
+    }
+    expect(await codesTo("regular@example.test")).toBe(0);
   });
 });
 
